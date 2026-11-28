@@ -80,7 +80,7 @@ Nie uruchamiaj ogólnego deploy w ciemno. Nie wdrażaj starych reguł przy rollb
 
 ## 5. Obsługa wydarzenia
 
-- `#admin`: nazwy szkół, sale 1–4 (oddzielone `|`, np. `Sala 1 | Sala 1 | Sala 2 | Sala 2`), wiadomość centrali, etap i **pełny deadline**. Etapy: Gra główna → Przerwa → Finał → Wydarzenie zakończone (bez osobnej rejestracji). Nie ustawiamy tur ani godzin zmiany sal.
+- `#admin`: nazwy szkół, sale 1–4 (oddzielone `|`, np. `Sala 1 | Sala 1 | Sala 2 | Sala 2`), wiadomość centrali, etap i **pełny deadline**. Etapy: Gra główna → Przerwa → Wydarzenie zakończone (bez osobnej rejestracji i bez finału). Nie ustawiamy tur ani godzin zmiany sal.
 - Gracz wybiera **Zakładam drużynę**, wpisuje nazwę/szkołę/pseudonim i sam tworzy drużynę. Na jej ekranie widzi **6-znakowy kod do dołączenia**.
 - Koledzy wybierają **Mam kod drużyny**, wpisują kod i pseudonim, klikają **Dołącz** i od razu są członkami. Nie ma długiego zaproszenia ani zatwierdzania przez prowadzącego. Wielkość liter i spacje nie mają znaczenia. Kod jest widoczny członkom po ponownym otwarciu aplikacji.
 - Zakładanie drużyn i dołączanie działa w każdym etapie oprócz „Wydarzenie zakończone”, przy otwartej i niepełnej drużynie. Publiczny ID dla prowadzącego nie jest kodem. Twórca może zamknąć dołączanie lub zmienić kod; organizator ma te same możliwości w **Prowadź**. Stary kod po zmianie nie działa, ale obecni członkowie pozostają.
@@ -88,11 +88,9 @@ Nie uruchamiaj ogólnego deploy w ciemno. Nie wdrażaj starych reguł przy rollb
 - Kto zna krótki kod, może dołączyć. Nie pokazuj kodu w publicznym rankingu ani na rzutniku. Na Spark nie ma pełnego serwerowego limitowania prób — przy wycieku zmień kod lub zamknij drużynę.
 - Stacja: drużyna otwiera stronę ćwiczenia, kończy zadanie i wpisuje pokazaną flagę w **Laboratoria → właściwy lab → Zalicz lab**. Nie czeka na prowadzącego. SOC rozpoczyna sama; flaga pojawia się po czterech zadaniach (konsola SOC = 4) i osobnej reakcji (5). Serwer porównuje flagę, sprawdza członkostwo, etap i deadline; zapisuje audyt, status i ranking atomowo, bez powtórnych punktów.
 - Awaria sprzętu / późny zapis: zaznacz **Tryb awaryjny**, wpisz uzasadnienie min. 5 znaków i zatwierdź. Zapisuje się organizator, czas serwera i przyczyna. To świadomy wyjątek, nie furtka dla ucznia.
-- Bonus 0–100 można zapisać tylko w etapie **Finał**. Zadania edukacyjne nie zmieniają oficjalnych punktów.
-- `#ekran` działa bez logowania i nie musi być otwarty. `#final` też jest publiczny. W panelu ustaw odliczanie 5–600 s i kliknij **Uruchom odliczanie i sekwencję przywracania**. Zobaczysz liczbę gotowych drużyn i ostrzeżenie, że zmiana na Finał wyłączy wpisywanie flag i zapisywanie zadań. Dopiero **Tak, uruchom finał** zapisuje zmianę; **Anuluj** niczego nie zapisuje. Nie trzeba czekać na gotowość wszystkich drużyn — decyzję podejmuje organizator.
-- Duży ekran: odliczanie → cztery systemy co 3 s → zielony status, klucz fabularny i podium. Przed zakończeniem sekwencji zamiast fragmentów są kropki. Ponowne wejście odtwarza stan z czasu konfiguracji, nie lokalnego licznika. Klucz to rekwizyt, nie sekret konta.
-- **Wstrzymaj finał** wymaga potwierdzenia i wraca do oczekiwania, bez zmiany etapu. Kolejny start rozpoczyna nowe odliczanie, nie wznawia starego. Pytanie i wybrany czas nie znikają przy aktualizacji rankingu; jeśli inny organizator zmieni sterowanie finałem lub etap, trzeba sprawdzić nowy stan i potwierdzić ponownie.
-- Po teleturnieju zapisz bonusy, następnie kliknij **Zakończ wydarzenie i pokaż podium** → **Tak, zakończ wydarzenie**. Zamknie to również zakładanie drużyn i dołączanie. Pobierz CSV. Usuń uprawnienia organizatorów, którzy nie powinni ich zachować; ustal termin retencji danych.
+- Punktów bonusowych nie ma: oficjalnie liczą się tylko stacje (maks. 400). Zadania edukacyjne nie zmieniają oficjalnych punktów.
+- `#ekran` działa bez logowania i nie musi być otwarty. Po zmianie etapu na „Wydarzenie zakończone” pokazuje „wyniki końcowe” i podium szkół. Finału `#final` ani teleturnieju już nie ma.
+- Po ostatniej klasie w karcie **Etap wydarzenia** wybierz „Wydarzenie zakończone” i potwierdź. Zamknie to również zakładanie drużyn i dołączanie. Pobierz CSV. Usuń uprawnienia organizatorów, którzy nie powinni ich zachować; ustal termin retencji danych.
 
 ## 6. Urządzenia i ograniczenia
 

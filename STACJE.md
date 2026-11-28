@@ -4,7 +4,7 @@
 **Prowadzący:** Sala 1 — dwie osoby; Sala 2 — dwie lub trzy (SOC + kącik stacji 4); do tego koordynator. Plan tury jednej klasy: [README](README.md#jak-wygląda-wydarzenie).
 W każdej sali jest naraz połowa klasy, zwykle 4–5 drużyn 3–4-osobowych (ok. 15 osób). Po ok. 20 minutach grupy zamieniają się salami. **Na stację wypada ok. 10 minut** — prowadzący od razu prowadzą przez zadanie i dają podpowiedzi. Zabawa bez oceniania: pomagamy dojść do końca.
 Drużyna dostaje flagę na stronie stacji i sama wpisuje ją w odpowiednim labie. Nie czeka na akceptację prowadzącego. `#admin → Prowadź` pozostaje opcją pomocy i awaryjnego zaliczenia.
-Każda stacja daje **100 punktów oficjalnych**, maks. 400 + opcjonalny finał 0–100. Zadania poboczne to oddzielne punkty edukacyjne.
+Każda stacja daje **100 punktów oficjalnych**, maks. 400. Zadania poboczne to oddzielne punkty edukacyjne.
 
 ## Wspólne zasady i rytm
 
@@ -104,7 +104,7 @@ Przed reakcją nie pojawia się flaga. Po potwierdzeniu czterech zadań i reakcj
 
 **Pokaz w Sali 2, 2 osoby:** przy turze 45-minutowej stacja 4 jest **wspólnym pokazem dla całej grupy (ok. 9 minut)**, a nie zadaniem każdej drużyny osobno. Prowadzący krótko omawia biurko Grincha; pomocnik jako elf Bartek pokazuje kartę i kopiuje ją Flipperem; potem każda drużyna przykłada kopię do czytnika i dostaje flagę. Polecany jest **wariant uproszczony** z czytnikiem na telefonie prowadzącego. BadUSB tylko, jeśli zostanie czas.
 
-**Sprzęt:** Flipper Zero, własny tag/karta NDEF NTAG215 z tekstem „Karta elfa nr 77”, etui ekranujące i smycz, telefon Android Chrome NFC z ładowarką (może to być telefon prowadzącego — zob. wariant uproszczony niżej), taśma/karton na drzwi, rekwizyty biurka. Do finału: własny laptop Windows i `stacja4-badusb/operacja-biegun.txt` w Flipperze.
+**Sprzęt:** Flipper Zero, własny tag/karta NDEF NTAG215 z tekstem „Karta elfa nr 77”, etui ekranujące i smycz, telefon Android Chrome NFC z ładowarką (może to być telefon prowadzącego — zob. wariant uproszczony niżej), taśma/karton na drzwi, rekwizyty biurka. Do pokazu BadUSB: własny laptop Windows i `stacja4-badusb/operacja-biegun.txt` w Flipperze.
 
 **Ważna granica pokazu:** demonstrujemy proste czytniki podejmujące decyzję na podstawie UID. Nie wszystkie karty NFC można tak skopiować; nowoczesne systemy z kryptograficznym uwierzytelnieniem są inne. Web NFC i emulację trzeba sprawdzić na docelowym zestawie sprzętu.
 
@@ -166,11 +166,11 @@ Fajne uzupełnienie w Sali 2 dla drużyn czekających na kącik stacji 4, przy `
 - **Lekcja:** zabezpieczenie fizyczne jest tak mocne jak najsłabszy element. Tanie zamki chronią głównie przed okazją; ważne rzeczy wymagają lepszej klasy zamka, kilku warstw ochrony i monitoringu. To ten sam wniosek co przy kartach UID na stacji 4.
 - **Zasady:** ćwiczymy **tylko na zamkach koła**. Nigdy na zamkach w użyciu (drzwi szkoły, szafki, rowery), nawet „dla żartu”. Otwieranie cudzego zamka bez zgody właściciela jest przestępstwem; samo posiadanie narzędzi treningowych nie jest. Nie dajemy uczniom zestawów do domu.
 
-## Zadania w drodze i finał
+## Zadania w drodze i zakończenie
 
 Zadania poboczne są opcjonalne, bez wpływu na ranking: dotychczasowe 7 (w tym bot rozszerzony o agenta), **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu) Łącznie 8 zadań i 210 pkt edukacyjnych. Misja Grand Scam Auto VI jest tymczasowo ukryta i nie pojawia się w terminalu. Punkty edukacyjne pokazuje osobna tabela „Hakerzy” na rzutniku `#ekran`. Nie pobieramy plików wykonywalnych, nie kopiujemy nic do schowka, nie używamy aktywnych podejrzanych linków ani API AI.
 
-Po czterech stacjach drużyna jest gotowa do finału niezależnie od pobocznych zadań. Na koniec tury każdej klasy pokazujemy wyniki szkoły na `#ekran` i wręczamy dyplomy uczestnictwa. **Dopiero po ostatniej klasie** koordynator uruchamia `#final` (wcześniej etap Finał zablokowałby flagi kolejnym klasom): alarm → odliczanie → cztery systemy → zielony status. Teleturniej z `final/kahoot-final.xlsx` pozostaje opcjonalny (0–100 oficjalnie, tylko w etapie Finał). Na koniec zamyka wydarzenie, pokazuje podium i pobiera CSV.
+Cztery stacje wystarczą, zadania poboczne są dodatkiem. Na koniec tury każdej klasy pokazujemy wyniki szkoły na `#ekran` i wręczamy dyplomy uczestnictwa. Finału ani teleturnieju nie ma. **Po ostatniej klasie** koordynator zmienia etap na „Wydarzenie zakończone” (wcześniej zablokowałby flagi kolejnym klasom): `#ekran` pokazuje wyniki końcowe i podium szkół. Na koniec pobiera CSV z wynikami.
 
 ## Zbiorcza lista wyposażenia
 

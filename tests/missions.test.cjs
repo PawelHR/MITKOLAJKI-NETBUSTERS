@@ -176,57 +176,16 @@ test('laby mają etykietę Do zrobienia; ukryta misja Grand Scam nie pojawia si�
   assert.ok(h.app.textContent.includes('/8'),'licznik zadań bez ukrytej misji');
   h.run('view={type:"side",id:"p8"};renderSide("p8")');assert.ok(!h.app.textContent.includes('Grand Scam Auto VI'),'bezpośrednie wejście wraca do terminala');
 });
-function finalControlsHarness(){
-  const h=harness(),writes=[];let server;
-  h.context.doc=()=>({});h.context.Timestamp={fromMillis:ms=>({toMillis:()=>ms})};
-  h.context.runTransaction=async(db,fn)=>fn({get:async()=>({exists:()=>true,data:()=>server}),set:(ref,data,options)=>{writes.push({data,options});server={...server,...data};}});
-  h.run('S.config={phase:"main",mainEndsAt:{toMillis:()=>Date.now()+60000}};S.teamsLoaded=true;S.teams=[{name:"Gotowi",school:0,unlocked:{s1:true,s2:true,s3:true,s4:true}},{name:"W drodze",school:0,unlocked:{s1:true}}];render=()=>app.replaceChildren(finaleControls());flash=(text,kind)=>{globalThis.feedback={text,kind};render()};render()');
-  server=h.run('S.config');
-  return {...h,writes,setServer:value=>{server=value;}};
-}
-test('finał: start i zakończenie wymagają potwierdzenia; anulowanie niczego nie zapisuje',async()=>{
-  const h=finalControlsHarness();assert.ok(h.app.textContent.includes('Gotowych jest 1 z 2 drużyn.'));
-  const seconds=h.elements().find(e=>e.attrs?.type==='number');seconds.value='45';seconds.events.input({target:seconds});
-  await h.click('Uruchom odliczanie');assert.equal(h.writes.length,0);assert.ok(h.app.textContent.includes('wyłączy wpisywanie flag'));
-  h.run('render()');assert.ok(h.app.textContent.includes('Odliczanie: 45 s.'));
-  await h.click('Anuluj');assert.equal(h.writes.length,0);assert.equal(h.elements().find(e=>e.attrs?.type==='number').value,'45');
-  await h.click('Uruchom odliczanie');await h.click('Tak, uruchom finał');
-  assert.equal(h.writes.length,1);assert.equal(h.writes[0].data.phase,'final');assert.equal(h.writes[0].data.finalStatus,'running');assert.equal(h.writes[0].options.merge,true);
-  h.run('S.config={phase:"final",finalStatus:"running"};render()');h.setServer(h.run('S.config'));
-  await h.click('Zakończ wydarzenie');assert.equal(h.writes.length,1);assert.ok(h.app.textContent.includes('Najpierw zapisz bonusy'));
-  await h.click('Anuluj');assert.equal(h.writes.length,1);
-  await h.click('Zakończ wydarzenie');await h.click('Tak, zakończ wydarzenie');
-  assert.equal(h.writes.length,2);assert.equal(h.writes[1].data.phase,'ended');assert.equal(h.writes[1].data.finalStatus,'complete');
-});
-test('finał: błędny czas i zmiana etapu przez drugiego organizatora nie powodują zapisu',async()=>{
-  const h=finalControlsHarness();const input=h.elements().find(e=>e.attrs?.type==='number');input.value='4';input.events.input({target:input});
-  await h.click('Uruchom odliczanie');assert.equal(h.writes.length,0);assert.equal(h.run('finaleAsk'),null);assert.equal(h.context.feedback.kind,'err');
-  h.elements().find(e=>e.attrs?.type==='number').value='30';
-  await h.click('Uruchom odliczanie');h.setServer({phase:'break'});await h.click('Tak, uruchom finał');
-  assert.equal(h.writes.length,0);assert.ok(h.context.feedback.text.includes('inny organizator'));
-  await h.click('Uruchom odliczanie');h.run('S.config.phase="break";render()');
-  assert.equal(h.elements().find(e=>e.textContent==='Tak, uruchom finał').disabled,true);
-  assert.ok(h.app.textContent.includes('Anuluj i sprawdź bieżący etap'));
-});
-test('finał: wstrzymanie ma potwierdzenie i nie zmienia etapu; błąd zapisu nie udaje sukcesu',async()=>{
-  const h=finalControlsHarness();h.run('S.config.phase="final";render()');
-  await h.click('Wstrzymaj finał');assert.equal(h.writes.length,0);await h.click('Tak, wstrzymaj finał');
-  assert.equal(h.writes.length,1);assert.deepEqual(Object.keys(h.writes[0].data),['finalStatus']);
-  h.context.runTransaction=async()=>{throw {code:'unavailable'};};
-  await h.click('Zakończ wydarzenie');await h.click('Tak, zakończ wydarzenie');assert.equal(h.writes.length,1);
-  assert.equal(h.context.feedback.kind,'err');assert.equal(h.run('finaleSaving'),false);assert.ok(h.context.feedback.text.includes('Nie zapisano'));
-});
-test('finał: klucz ukryty podczas oczekiwania i sekwencji, widoczny po przywróceniu, także po odświeżeniu',()=>{
-  const h=harness();let tick;h.context.setInterval=fn=>{tick=fn;return 0;};
-  h.run('Date.now=()=>100000;S.config={phase:"final",finalStatus:"waiting",finalRestoreAt:{toMillis:()=>101000}};renderFinal()');
-  const fragments=h.run('STATIONS.map(s=>s.frag)');
-  const hidden=()=>fragments.forEach(f=>assert.ok(!h.app.textContent.includes(f),f));
-  hidden();h.run('S.config.finalStatus="running"');tick();hidden();
-  h.run('Date.now=()=>110000');tick();hidden(); // cztery systemy, ale animacja jeszcze trwa
-  h.run('Date.now=()=>113000');tick();fragments.forEach(f=>assert.ok(h.app.textContent.includes(f),f));
-  h.run('renderFinal()');fragments.forEach(f=>assert.ok(h.app.textContent.includes(f),f));
-  h.run('S.config={phase:"main",finalStatus:"complete"};renderFinal()');hidden();
-  h.run('S.config={phase:"ended",finalStatus:"complete"};renderFinal()');fragments.forEach(f=>assert.ok(h.app.textContent.includes(f),f));
+test('bez finału: brak widoku #final, sterowania i bonusu; zakończenie ma ostrzeżenie, rzutnik pokazuje wyniki końcowe',()=>{
+  const h=harness();
+  for(const fn of ['renderFinal','finaleControls','bonusInput'])assert.equal(h.run('typeof '+fn),'undefined',fn);
+  assert.equal(h.run('"final" in PHASES'),false);
+  h.run('S.config={phase:"main",mainEndsAt:{toMillis:()=>Date.now()+60000}};phaseAsk="ended";globalThis.card=phaseCard();app.replaceChildren(card)');
+  assert.ok(h.app.textContent.includes('Zakończenie zamknie zakładanie drużyn'));h.run('phaseAsk=null');
+  h.context.setInterval=()=>0;h.context.clearInterval=()=>{}; // zegar #ekran nie może trzymać procesu testów
+  h.run('S.teamsLoaded=true;S.teams=[{id:"A",name:"Elfy",school:0,unlocked:{s1:true}}];S.config={phase:"ended",mainEndsAt:{toDate:()=>new Date()}};renderScreen()');
+  assert.ok(h.app.textContent.includes('wyniki końcowe'));
+  h.run('S.config={phase:"main",mainEndsAt:{toDate:()=>new Date()}};renderScreen()');assert.ok(h.app.textContent.includes('ranking na żywo'));
 });
 test('rzutnik: remis drużyn 1,1,3 i wspólne wyróżnienie szkół na pierwszym miejscu',()=>{
   const h=harness();h.context.setInterval=()=>0;

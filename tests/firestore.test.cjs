@@ -107,7 +107,7 @@ test('nowa konsola SOC nie odbiera wcześniej potwierdzonej reakcji',async()=>{
   assert.equal((await getDoc(r)).data().soc.resp,true);
 });
 test('etapy i czas serwera blokują dopisywanie po grze',async()=>{
-  for(const p of ['break','final','ended']) {await phase(p);await assertFails(updateDoc(doc(db('alice'),'teams',id),{'side.p1':true}));}
+  for(const p of ['break','ended']) {await phase(p);await assertFails(updateDoc(doc(db('alice'),'teams',id),{'side.p1':true}));}
   await phase('main',true);await assertFails(updateDoc(doc(db('alice'),'teams',id),{'soc.mail':true}));
 });
 async function award(emergency=false,reason=''){
@@ -123,10 +123,11 @@ test('organizator: zaliczenie atomowe, audyt, brak podwójnych punktów',async()
 test('awaryjne zaliczenie wymaga organizatora i uzasadnienia',async()=>{
   await phase('ended');await assertFails(award());await assertFails(award(true,''));await assertSucceeds(award(true,'Awaria czytnika NFC'));
 });
-test('bonus wyłącznie organizator w finale',async()=>{
+test('bez finału: bonus nie do zmiany nawet przez organizatora, etapu Finał nie da się ustawić',async()=>{
   const d=db('org'),b=()=>{const x=writeBatch(d);x.update(doc(d,'teams',id),{bonus:50});x.set(doc(d,'leaderboard',id),pub({...team(),bonus:50}));return x.commit();};
-  await assertFails(b());await phase('final');await assertSucceeds(b());await phase('ended');
-  await assertFails(updateDoc(doc(d,'teams',id),{bonus:60}));
+  for(const p of ['main','break','ended']){await phase(p);await assertFails(b());}
+  await assertFails(setDoc(doc(d,'config/main'),{phase:'final',mainEndsAt:Timestamp.now()}));
+  await assertSucceeds(setDoc(doc(d,'config/main'),{phase:'ended',mainEndsAt:Timestamp.now()}));
 });
 test('zaproszenie jest związane z drużyną i czasem serwera',async()=>{
   await phase('main');
@@ -195,11 +196,10 @@ test('dwa telefony mogą dołączyć równocześnie, nie nadpisując drużyny an
   const d=db('alice');assert.equal((await getDocs(collection(d,'teams',id,'members'))).size,4);
   const t=(await getDoc(doc(d,'teams',id))).data();assert.deepEqual(t.unlocked,{});assert.deepEqual(t.soc,{open:true});assert.equal(t.memberCount,4);
 });
-test('pełny stan misji nadal pozwala zapisać ostatnie zadanie i bonus',async()=>{
+test('pełny stan misji nadal pozwala zapisać ostatnie zadanie',async()=>{
   const full={...team(),unlocked:{s1:true,s2:true,s3:true,s4:true},side:Object.fromEntries(Array.from({length:7},(_,i)=>['p'+(i+1),true])),soc:{open:true,mail:true,idor:true,logs:true,triage:true,resp:true}};
   await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();await setDoc(doc(d,'teams',id),full);await setDoc(doc(d,'leaderboard',id),pub(full));});
   await assertSucceeds(updateDoc(doc(db('alice'),'teams',id),{'side.p8':true}));
-  await phase('final');const d=db('org'),b=writeBatch(d);b.update(doc(d,'teams',id),{bonus:100});b.set(doc(d,'leaderboard',id),pub({...full,bonus:100}));await assertSucceeds(b.commit());
 });
 async function flagBatch(uid,station,flag){
   const d=db(uid),snapshot=await getDoc(doc(d,'teams',id)),t=snapshot.data(),next={...t,unlocked:{...t.unlocked,[station]:true}},b=writeBatch(d);
@@ -221,7 +221,7 @@ test('brak podwójnego zaliczenia flagą oraz zakaz edycji/usunięcia audytu',as
   await assertFails(deleteDoc(doc(db('alice'),'teams',id,'awards','s1')));
 });
 test('poprawna flaga nie omija etapów i czasu serwera',async()=>{
-  for(const p of ['break','final','ended']){await phase(p);await assertFails(flagBatch('alice','s1','FLAG_S1_TEST'));}
+  for(const p of ['break','ended']){await phase(p);await assertFails(flagBatch('alice','s1','FLAG_S1_TEST'));}
   await phase('main',true);await assertFails(flagBatch('alice','s1','FLAG_S1_TEST'));
 });
 test('flagi w bazie nie są odczytywalne ani listowalne przez klientów, także admina',async()=>{
@@ -283,13 +283,12 @@ test('drużyna sprzed limitu: bez licznika nikt nie dołącza, wyjście działa,
   const org=db('org'),b=writeBatch(org);b.update(doc(org,'teams',id),{memberCount:1});b.set(doc(org,'leaderboard',id),pub(team()));await assertSucceeds(b.commit());
   await assertSucceeds(join('eve'));
 });
-test('bez etapu rejestracji: drużyny i osoby dochodzą w grze, przerwie i finale, nie po zakończeniu',async()=>{
+test('bez etapu rejestracji: drużyny i osoby dochodzą w grze i w przerwie, nie po zakończeniu',async()=>{
   const create=(uid,tid,code)=>{const d=db(uid),t={...team(uid),createdAt:serverTimestamp(),soc:{},joinCode:code,memberCount:1},b=writeBatch(d);
     b.set(doc(d,'teams',tid),t);b.set(doc(d,'teams',tid,'members',uid),{nick:'N',joinedAt:serverTimestamp()});
     b.set(doc(d,'leaderboard',tid),pub(t));b.set(doc(d,'joinCodes',code),{teamId:tid,createdAt:serverTimestamp()});return b.commit();};
   await phase('main');await assertSucceeds(create('m1','MAN2','MANK23'));await assertSucceeds(join('eve'));
   await phase('break');await assertSucceeds(create('b1','BRK2','BRKK23'));await assertSucceeds(join('zoe'));
-  await phase('final');await assertSucceeds(create('f1','FIN2','FINK23'));
   await phase('main',true);await assertSucceeds(create('x1','LAT2','LATK23')); // po terminie flag nadal można dołączyć
   await phase('ended');await assertFails(create('e1','END2','ENDK23'));
   await assertFails(setDoc(doc(db('org'),'config/main'),{phase:'registration',mainEndsAt:Timestamp.now()}));

@@ -48,7 +48,7 @@ Drużyny po 3–4 osoby (limit 4 pilnuje serwer). Terminalem drużyny jest telef
 
 Cztery klasy to razem ok. 3 h 40 min. Na stację wypada ok. 10 minut, więc prowadzący od razu dają podpowiedzi, a dodatki (sól i projekt zabezpieczeń w skarbcu, zadania poboczne) są dla najszybszych. Zadania poboczne drużyny mogą dokończyć na telefonach po turze — liczą się do tabeli hakerów, nie do rankingu.
 
-**Po ostatniej klasie** koordynator może uruchomić finał fabularny `#final`, wpisać opcjonalne punkty z teleturnieju (0–100, tylko w etapie Finał) i ogłosić podium szkół. Wcześniej etapu nie zmieniamy: Przerwa, Finał i Zakończenie blokują wpisywanie flag kolejnym klasom.
+**Po ostatniej klasie** koordynator przełącza etap na „Wydarzenie zakończone”: `#ekran` pokazuje wtedy wyniki końcowe i podium szkół. Finału ani teleturnieju nie ma. Wcześniej etapu nie zmieniamy: Przerwa i Zakończenie blokują wpisywanie flag kolejnym klasom.
 
 Stacje są **dla zabawy, bez oceniania**: pomoc i podpowiedzi nie odbierają punktów, a flaga to rekwizyt ćwiczenia, nie egzamin. Ranking szkół to średnia na drużynę, więc jest porównywalny także wtedy, gdy szkoły grają w różnych turach i mają różną liczbę drużyn.
 
@@ -72,9 +72,8 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 | Adres | Zastosowanie |
 |---|---|
 | `/` | Drużyna, misja, sale, zadania, ranking |
-| `/#admin` | Logowanie organizatora, etapy, członkostwo, stacje, finał, kontrola podejrzanych zaliczeń, CSV |
+| `/#admin` | Logowanie organizatora, etapy, członkostwo, stacje, kontrola podejrzanych zaliczeń, CSV |
 | `/#ekran` | Publiczny ranking na żywo i tabela hakerów (punkty za zadania poboczne); logowanie nie jest potrzebne |
-| `/#final` | Centrum dowodzenia: odliczanie, cztery systemy, gotowe drużyny, podium |
 | `/#gra` | Izolowana piaskownica Skoku Mikołaja |
 | `/#skarbiec` | Komputery w Sali 1 (stacja 2): symulator haseł, sól, projekt zabezpieczeń logowania; odpowiedź to jawny rekwizyt |
 | `/#siem` | Komputery w Sali 2 (stacja 3): North Pole SIEM — zapytania, histogram, alerty, zgłoszenie incydentu i PIN zadania 4 |
@@ -83,7 +82,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 
 ### Punkty
 
-- **Oficjalnie:** 100 za stację, maks. 400; finał 0–100 wpisany przez organizatora **tylko w etapie Finał**. Maksimum **500**.
+- **Oficjalnie:** 100 za stację, maks. **400**. Nie ma finału ani punktów bonusowych (pole `bonus` w danych zostaje równe 0 i reguły nie pozwalają go zmienić).
 - **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Co zdradza zdjęcie 20, Darmowe pierniki 30, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30. Maksimum **210**. Misja Grand Scam Auto VI (fałszywa „beta” gry z infostealerem) jest tymczasowo ukryta: kod zostaje, ale nie ma jej w terminalu ani w licznikach. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
 - Ranking szkoły: dokładna średnia oficjalnych punktów drużyn z co najmniej jedną stacją. Zaokrąglamy tylko wyświetlanie. **Remis = wspólne miejsce**, bez premii za sumę czy liczbę drużyn.
 - CSV UTF-8 z BOM i średnikami, z zabezpieczeniem przed formułami w nazwach.
@@ -91,7 +90,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 ## Bezpieczeństwo i dane
 
 ```
-config/main                         publiczne etapy, deadline, sale, finał
+config/main                         publiczne etapy, deadline, sale
 leaderboard/{publicznyID}            publiczna projekcja: nazwa, szkoła, statusy true, bonus, statusy zadań pobocznych (zgodne z drużyną), aktualizacja
 teams/{publicznyID}                  prywatny stan drużyny, wspólne dowody SOC, licznik memberCount (maks. 4)
 teams/{ID}/members/{uid}             członkowie: czytają drużyna i organizatorzy
@@ -125,7 +124,7 @@ Piaskownica gry ma `sandbox="allow-scripts"` **bez** `allow-same-origin`, blokad
 
 ### Odczyty i offline
 
-Telefony słuchają własnej drużyny i członków oraz jednego dokumentu konfiguracji. Ranking pobierają na żądanie, maks. raz na 30 s (N odczytów dla N drużyn). Tylko ekran, finał i zalogowany panel słuchają publicznych wyników na żywo. Punkty publikowane są przy zaliczeniu, **bez zależności od rzutnika**. Dla 40 drużyn i 160 telefonów, po 20 odświeżeń rankingu: ok. 12800 odczytów samego rankingu; dodaj aktualizacje drużyn, reguły i ekrany, monitoruj limit Spark 50 tys./dzień.
+Telefony słuchają własnej drużyny i członków oraz jednego dokumentu konfiguracji. Ranking pobierają na żądanie, maks. raz na 30 s (N odczytów dla N drużyn). Tylko ekran i zalogowany panel słuchają publicznych wyników na żywo. Punkty publikowane są przy zaliczeniu, **bez zależności od rzutnika**. Dla 40 drużyn i 160 telefonów, po 20 odświeżeń rankingu: ok. 12800 odczytów samego rankingu; dodaj aktualizacje drużyn, reguły i ekrany, monitoruj limit Spark 50 tys./dzień.
 
 Service worker przechowuje wyłącznie publiczną stronę, moduły punktacji/flag i wcześniej pobrane moduły SDK. Nie cache'uje odpowiedzi Auth/Firestore. Wczytane zadania można dokończyć bez sieci; nowa sesja i zaliczenie wymagają połączenia. Transakcja nie pokazuje sukcesu przed potwierdzeniem serwera. Offline nie jest pełną lokalną kopią gry.
 
@@ -155,6 +154,6 @@ Konto testowe jest wyłącznie w `tests/seed.cjs`; nigdy nie używaj go na produ
 
 Szczegóły konfiguracji, kontrolowanej migracji bez kasowania drużyn i kolejności wdrażania: **[INSTRUKCJA.md](INSTRUKCJA.md)**. Jedynym źródłem wdrażanych reguł jest `firestore.rules`; `firestore.local.rules` zawiera ten sam bezsekretowy zestaw dla zgodności lokalnej, nie inne PIN-y. Narzędzia nie wdrażają nic samoczynnie. Wdrożenie na wyraźne polecenie właściciela opisuje **[WDROZENIE.md](WDROZENIE.md)**.
 
-Materiały drukowane pozostają w `plakaty/` (plakaty, ulotki i dyplom uczestnictwa `dyplom.pdf`: A4 poziomo, imię i szkołę wpisuje się ręcznie), teleturniej w `final/kahoot-final.xlsx`, skrypt demonstracyjny w `stacja4-badusb/`. Stary wariant portalu w `stacja1-portal/` jest archiwalny, nie należy do obecnej stacji 1.
+Materiały drukowane pozostają w `plakaty/` (plakaty, ulotki i dyplom uczestnictwa `dyplom.pdf`: A4 poziomo, imię i szkołę wpisuje się ręcznie), skrypt demonstracyjny w `stacja4-badusb/`. Stary wariant portalu w `stacja1-portal/` jest archiwalny, nie należy do obecnej stacji 1.
 
 **Przed wydarzeniem:** [CHECKLISTA.md](CHECKLISTA.md). Wyniki weryfikacji i ograniczenia: [TESTY.md](TESTY.md).

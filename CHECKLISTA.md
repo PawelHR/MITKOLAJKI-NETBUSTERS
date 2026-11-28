@@ -13,16 +13,16 @@
 ## Drużyny i etapy
 - [ ] Nazwy **czterech** szkół, sale (`Sala 1 | Sala 1 | Sala 2 | Sala 2`) i wiadomość centrali ustawione w panelu; kolejność i godziny tur klas (45 min + 10 min przerwy) uzgodnione z prowadzącymi.
 - [ ] Telewizor lub projektor z `/#ekran` (bez panelu `#admin` i kodów drużyn na ekranie).
-- [ ] Ręczna zmiana etapu oraz start/zakończenie finału wymagają potwierdzenia; przy Grze głównej brak ostrzeżenia o minionym terminie.
+- [ ] Ręczna zmiana etapu wymaga potwierdzenia; przy Grze głównej brak ostrzeżenia o minionym terminie, przy Zakończeniu jest ostrzeżenie o zamknięciu flag i dołączania.
 - [ ] Właściwa **data**, strefa i deadline `mainEndsAt`, obejmujący turę **ostatniej** klasy; sam zegar nie wystarczy.
-- [ ] Między turami etap zostaje „Gra główna”; Przerwa/Finał/Zakończenie dopiero po ostatniej klasie (inaczej kolejne klasy nie wpiszą flag).
+- [ ] Między turami etap zostaje „Gra główna”; Przerwa/Zakończenie dopiero po ostatniej klasie (inaczej kolejne klasy nie wpiszą flag).
 - [ ] Gracz sam tworzy drużynę, drugi telefon wpisuje 6-znakowy kod i od razu dołącza, bez akceptacji prowadzącego.
 - [ ] Limit 4 osób: piąty telefon dostaje odmowę, odejście zwalnia miejsce. Istniejące drużyny mają ustawiony licznik (`#admin → Prowadź → Ustaw licznik`, jeśli panel go pokazuje).
 - [ ] Sam publiczny ID nie pozwala dołączyć; kod nie jest w rankingu, na rzutniku ani w URL.
 - [ ] Kod jest widoczny członkom po odświeżeniu; po zmianie stary kod przestaje działać.
-- [ ] Zakładanie drużyn i dołączanie działa w Grze głównej, Przerwie i Finale; zamknięta drużyna i etap „Wydarzenie zakończone” blokują je, także przy zapamiętanym kodzie.
+- [ ] Zakładanie drużyn i dołączanie działa w Grze głównej i Przerwie; zamknięta drużyna i etap „Wydarzenie zakończone” blokują je, także przy zapamiętanym kodzie.
 - [ ] Cofnięty członek nie wraca automatycznie ani samym poprawnym kodem; blokada UID działa.
-- [ ] Każdy etap przetestowany; Przerwa, Finał, Zakończenie i przekroczony deadline blokują zapisy flag i zadań (dołączanie do drużyn nadal działa do zakończenia).
+- [ ] Każdy etap przetestowany; Przerwa, Zakończenie i przekroczony deadline blokują zapisy flag i zadań (dołączanie do drużyn nadal działa do zakończenia).
 - [ ] Tryb awaryjny wymaga organizatora i przyczyny, zwykłe zaliczenie poza grą jest odrzucane.
 
 ## Cztery stacje i reset
@@ -47,20 +47,18 @@
 - [ ] Między klasami (10 min) reset każdego komputera: Sala 1 — reset w `/#gra` (rola=elf) i `/#skarbiec`; Sala 2 — reset w `/#siem`; na komputerach nikt nie zostaje w drużynie (terminalem jest telefon ucznia).
 - [ ] Kolejne klasy mogą usłyszeć flagi od poprzednich: po każdej turze „Sprawdź zaliczenia” w `#admin`.
 
-## Misje, ranking, finał
+## Misje, ranking, zakończenie
 - [ ] Oba etapy elfa-bota przeklikane; żadnych plików/komend/schowka/API AI. ClickFix usunięty z interfejsu.
 - [ ] Laby mają etykietę „Do zrobienia”; ukryta misja Grand Scam nie pojawia się w terminalu (brak „sygnału 06”), licznik zadań pokazuje 8.
-- [ ] Oficjalne maksimum 500, edukacyjne 210 poza rankingiem. Powtórne zaliczenie niczego nie dodaje.
+- [ ] Oficjalne maksimum 400, edukacyjne 210 poza rankingiem. Powtórne zaliczenie niczego nie dodaje.
 - [ ] Przepełnienie sań przeklikane (odmowa → admin bez celu → kurs GRINCH); tabela hakerów na `#ekran` pokazuje punkty edukacyjne.
-- [ ] Przed podium: `#admin` → „Sprawdź zaliczenia”; oznaczone drużyny wyjaśnione z prowadzącymi.
+- [ ] Przed ogłoszeniem podium: `#admin` → „Sprawdź zaliczenia”; oznaczone drużyny wyjaśnione z prowadzącymi.
 - [ ] Pokazy dodatkowe (pilot, kłódki): tylko sprzęt i zamki koła, nigdy zamki w użyciu.
 - [ ] Remis szkół i drużyn oznacza wspólne miejsce także na rzutniku (np. 1, 1, 3); CSV otwiera polskie znaki i nie wykonuje formuł.
 - [ ] Ranking działa po zamknięciu rzutnika, ma czas aktualizacji; limit odczytów Spark monitorowany.
-- [ ] Finał: przed potwierdzeniem liczba gotowych drużyn i ostrzeżenie o zamknięciu flag; anulowanie bez zapisu. Inny organizator nie może zostać nieświadomie nadpisany.
-- [ ] Finał: odliczanie, cztery systemy, dopiero potem pełny klucz, zielony status i podium; odświeżenie/ponowne otwarcie odtwarza etap. Zakończenie wymaga osobnego potwierdzenia po zapisaniu bonusów.
-- [ ] Cztery główne stacje wystarczają bez zadań opcjonalnych. Bonus tylko w etapie Finał.
+- [ ] Cztery główne stacje wystarczają bez zadań opcjonalnych. Po ostatniej klasie: etap „Wydarzenie zakończone” → `#ekran` pokazuje wyniki końcowe i podium; pobrany CSV.
 - [ ] Brak sieci nie pokazuje fałszywego zaliczenia; ponowienie działa po odzyskaniu połączenia.
 - [ ] Mały telefon, klawiatura, widoczny fokus, ograniczony ruch i przyciski zamiast przeciągania sprawdzone.
-- [ ] Plakaty/ulotki wydrukowane, QR przetestowane; dyplomy uczestnictwa (`plakaty/dyplom.pdf`) wydrukowane z zapasem i podpisane; teleturniej opcjonalnie zaimportowany.
+- [ ] Plakaty/ulotki wydrukowane, QR przetestowane; dyplomy uczestnictwa (`plakaty/dyplom.pdf`) wydrukowane z zapasem i podpisane.
 - [ ] `npm test` i `npm run test:rules` zakończone powodzeniem na finalnej wersji.
 - [ ] Na koniec zamknięte wydarzenie, pobrany CSV, ustalona retencja danych i dostępów.

@@ -78,7 +78,7 @@ service cloud.firestore {
           && award(t,'s2',resource.data.unlocked,request.resource.data.unlocked)
           && award(t,'s3',resource.data.unlocked,request.resource.data.unlocked)
           && award(t,'s4',resource.data.unlocked,request.resource.data.unlocked)))
-        && (request.resource.data.bonus == resource.data.bonus || config().phase == 'final');
+        && request.resource.data.bonus == resource.data.bonus; // bez finału: bonus zostaje 0
     }
     function submittedFlag(id,d) {
       return d.get('flag','') is string && d.get('flag','').matches('^[A-Z0-9_-]{4,40}$')
@@ -119,7 +119,7 @@ service cloud.firestore {
     }
     match /config/main {
       allow read: if true;
-      allow write: if admin() && request.resource.data.phase in ['main','break','final','ended']
+      allow write: if admin() && request.resource.data.phase in ['main','break','ended']
         && request.resource.data.mainEndsAt is timestamp;
     }
     match /invites/{token} {

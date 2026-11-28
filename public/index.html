@@ -198,8 +198,6 @@ td.num,th.num{text-align:right}
 .vice .eyebrow{color:#ffe2a0;z-index:2}.vice-sun{position:absolute;width:160px;height:160px;border-radius:50%;background:linear-gradient(#ffde86,#ff677d);right:20px;top:30px;z-index:-1}
 .vice-palms{position:absolute;bottom:0;right:10px;font-size:5rem;filter:brightness(.15);transform:rotate(-7deg);z-index:-1}
 .vice.passed{min-height:180px;animation:reveal .6s ease-out}
-.final-alarm{border-color:var(--red);transition:background 2s,border-color 2s}.final-alarm.restored{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--panel))}
-.final-title{font-size:clamp(1.8rem,5vw,4rem)}.final-count{font:700 clamp(3rem,10vw,7rem) var(--f-display);text-align:center;color:var(--red)}
 .system{padding:16px;border-left:3px solid var(--red);background:var(--night);transition:border-color 1s,color 1s}.system.up{border-color:var(--ok);color:var(--ok)}
 .network{position:sticky;top:0;z-index:50;margin-bottom:12px}.educational{color:var(--muted);font-size:.85rem}
 @keyframes reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -252,7 +250,6 @@ const SIDE = [
   { id:"p10", name:"Przepełnienie sań", max:30, short:"Za długie imię kierowcy nadpisuje pamięć sań. Przejmijcie kurs — buffer overflow." },
   { id:"p8", name:"Grand Scam Auto VI", max:30, short:"Ukryty sygnał z miasta neonów. 2–4 minuty.", hidden:true } // tymczasowo ukryta: kod zostaje na później
 ];
-const BONUS_MAX = 100;
 const visibleSide = () => SIDE.filter(s=>!s.hidden); // ukryte misje nie trafiają do listy ani liczników
 const TEAM_MAX = 4; // ten sam limit sprawdzają reguły Firestore (memberCount)
 const MESSAGES = [
@@ -356,7 +353,6 @@ async function boot(){
   if (local) { connectAuthEmulator(S.auth,'http://127.0.0.1:9099',{disableWarnings:true}); connectFirestoreEmulator(S.db,'127.0.0.1',8080); }
   onAuthStateChanged(S.auth, async user => {
     S.user=user; S.isAdmin=false; adminDetail=null;
-    finaleAsk=null;
     unsubTeam?.();unsubMembers?.();unsubTeam=unsubMembers=null;
     if (!user){
       unsubTeam?.();unsubMembers?.();unsubTeam=unsubMembers=null;
@@ -380,7 +376,7 @@ async function boot(){
 const FEED = [];
 
 /* Spark: telefony pobierają publiczną projekcję na żądanie (N odczytów/odświeżenie).
-   Tylko ekran, finał i zalogowany panel słuchają jej na żywo.
+   Tylko ekran i zalogowany panel słuchają jej na żywo.
    Aktualizacja projekcji jest atomowa z zaliczeniem, bez udziału rzutnika. */
 let unsubTeams = null;
 function watchTeams(on){
@@ -1396,88 +1392,11 @@ function renderTrap(){
 }
 function renderKey(){
   put(backBtn(),
-    h("span",{class:"eyebrow",style:"color:var(--ok)"},'Drużyna gotowa do finału'),
+    h("span",{class:"eyebrow",style:"color:var(--ok)"},'System Mikołaja przywrócony'),
     h("h1",null,'Cztery fragmenty odzyskane'), keyStrip(),
     h("div",{class:"codebox",style:"font-size:1.1rem;letter-spacing:.12em"}, STATIONS.map(s=>s.frag).join("-")),
     h("p",null,'To publiczny klucz fabularny, nie hasło do konta. Prawdziwą frazę buduje się z losowych słów, niepublikowanych i unikalnych. Nie używajcie tych fragmentów jako hasła.'),
-    h("p",{class:"muted"},'Centrala uruchomi wspólny finał. Zadania opcjonalne nie są wymagane.'),h('p',{class:'msg'},'Centrum dowodzenia pojawi się na dużym ekranie w auli.'));
-}
-
-let finaleAsk=null,finaleSeconds=30,finaleSaving=false;
-const finaleState=c=>JSON.stringify([c.phase,c.finalStatus||'waiting',c.finalRestoreAt?.toMillis()??null]);
-function finaleControls(){
-  // Pytanie i wybrany czas przetrwają aktualizację rankingu lub panelu.
-  const seconds=h('input',{type:'number',min:5,max:600,value:finaleSeconds,disabled:finaleSaving,oninput:e=>{finaleSeconds=e.target.value;}});
-  const {teams}=ranking(),ready=teams.filter(t=>t.st===4).length;
-  const save=async action=>{
-    if(finaleSaving)return;
-    const pending=finaleAsk;
-    if(!pending||pending.action!==action)return;
-    finaleSaving=true;render();
-    try{
-      await runTransaction(S.db,async tx=>{
-        const ref=doc(S.db,'config/main'),snapshot=await tx.get(ref);
-        if(!snapshot.exists()||finaleState(snapshot.data())!==pending.state)throw new Error('FINAL_STATE_CHANGED');
-        const fields=action==='start'?{phase:'final',finalStatus:'running',finalRestoreAt:Timestamp.fromMillis(Date.now()+pending.seconds*1000)}
-          :action==='end'?{phase:'ended',finalStatus:'complete'}:{finalStatus:'waiting'};
-        tx.set(ref,fields,{merge:true});
-      });
-      finaleAsk=null;finaleSaving=false;flash('Zapisano sterowanie finałem.','good');
-    }catch(e){
-      finaleAsk=null;finaleSaving=false;
-      flash(e.message==='FINAL_STATE_CHANGED'?'Stan finału zmienił inny organizator. Sprawdź bieżący etap i potwierdź ponownie.':'Nie zapisano finału. Sprawdź połączenie i ustawienia wydarzenia.','err');
-    }
-  };
-  const ask=action=>{
-    const n=Number(seconds.value);
-    if(action==='start'&&(!Number.isInteger(n)||n<5||n>600))return flash('Odliczanie musi mieć od 5 do 600 pełnych sekund.','err');
-    finaleSeconds=seconds.value;phaseAsk=null;
-    finaleAsk={action,seconds:n,state:finaleState(S.config)};render();
-  };
-  const question=finaleAsk;
-  const stale=question&&question.state!==finaleState(S.config);
-  return h('section',{class:'card'},h('h2',null,'Centrum dowodzenia · finał'),h('a',{href:'#final',class:'tab'},'Otwórz duży ekran #final'),
-    h('p',{class:'muted small'},S.teamsLoaded?'Gotowych jest '+ready+' z '+teams.length+' drużyn.':'Wczytuję gotowość drużyn…'),
-    question?h('div',{class:'stack',role:'group','aria-label':'Potwierdzenie sterowania finałem'},
-      h('h3',null,question.action==='start'?'Uruchomić finał?':question.action==='end'?'Zakończyć wydarzenie?':'Wstrzymać finał?'),
-      h('p',null,question.action==='start'?'Odliczanie: '+question.seconds+' s. Uruchomienie finału zmieni etap na Finał i wyłączy wpisywanie flag oraz zapisywanie zadań. Kontynuować?'
-        :question.action==='end'?'Zakończenie zamknie zakładanie drużyn, dołączanie i zwykłe zapisy wyników oraz pokaże podium. Najpierw zapisz bonusy finału. Kontynuować?'
-        :'Ekran wróci do oczekiwania. Ponowne uruchomienie zacznie nowe odliczanie. Etap pozostanie bez zmian.'),
-      stale?h('p',{class:'msg err'},'Stan finału zmienił się od wyświetlenia pytania. Anuluj i sprawdź bieżący etap.'):null,
-      h('div',{class:'row'},h('button',{class:'btn',disabled:finaleSaving||stale||!S.teamsLoaded,onclick:()=>save(question.action)},
-        finaleSaving?'Zapisuję…':question.action==='start'?'Tak, uruchom finał':question.action==='end'?'Tak, zakończ wydarzenie':'Tak, wstrzymaj finał'),
-        h('button',{class:'btn ghost',disabled:finaleSaving,onclick:()=>{finaleAsk=null;render();}},'Anuluj')))
-    :h('div',{class:'stack'},h('label',null,'Odliczanie w sekundach',seconds),
-      h('button',{class:'btn',disabled:!S.teamsLoaded||finaleSaving,onclick:()=>ask('start')},'Uruchom odliczanie i sekwencję przywracania'),
-      h('button',{class:'btn ghost',disabled:!S.teamsLoaded||finaleSaving,onclick:()=>ask('wait')},'Wstrzymaj finał'),
-      h('button',{class:'btn ok',disabled:!S.teamsLoaded||finaleSaving,onclick:()=>ask('end')},'Zakończ wydarzenie i pokaż podium')));
-}
-function renderFinal(){
-  app.className='wrap wide';clearInterval(clockTimer);
-  const {teams,sch}=ranking(),ready=teams.filter(t=>t.st===4).length;
-  const box=h('section',{class:'card final-alarm'}),title=h('h1',{class:'final-title'}),counter=h('div',{class:'final-count',role:'timer'});
-  const systems=['Nawigacja sań','Skarbiec prezentów','Centrum SOC','Warsztat elfów'];
-  const rows=systems.map(s=>h('div',{class:'system'},s));
-  const key=h('div',{class:'key',role:'group','aria-label':'Klucz fabularny'});let keyRevealed=null;
-  const podium=h('section',{class:'card',hidden:true},h('h2',null,'Podium szkół'),
-    sch.filter(s=>s.count>0&&s.place<=3).map(s=>h('p',null,s.place+'. '+s.name+' · '+s.avg.toLocaleString('pl-PL',{maximumFractionDigits:2})+' pkt / drużynę')),
-    h('h2',null,'Najlepsze drużyny'),teams.filter(t=>t.st>0&&t.place<=3).map(t=>h('p',null,t.place+'. '+t.name+' · '+schools()[t.school]+' · '+t.points+' pkt')));
-  const tick=()=>{
-    const running=S.config.phase==='final'&&S.config.finalStatus==='running';
-    const end=S.config.finalRestoreAt?.toMillis()||Infinity,elapsed=Date.now()-end;
-    const done=['final','ended'].includes(S.config.phase)&&(S.config.finalStatus==='complete'||(running&&elapsed>=12000));
-    const restored=done?4:running&&elapsed>=0?Math.min(4,Math.floor(elapsed/3000)+1):0;
-    title.textContent=done?'OPERACJA BIEGUN – MISJA ZAKOŃCZONA':running?'CENTRUM DOWODZENIA · PRZYWRACANIE':'CENTRUM DOWODZENIA · OCZEKIWANIE';
-    counter.textContent=running&&elapsed<0?String(Math.ceil(-elapsed/1000)):done?'✓':restored?restored+'/4':'ALARM';
-    counter.style.color=done?'var(--ok)':'var(--red)';box.classList.toggle('restored',done);podium.hidden=!done;
-    if(keyRevealed!==done){key.replaceChildren(...STATIONS.map(s=>h('span',{class:done?'on':''},done?s.frag:'· · ·')));keyRevealed=done;}
-    rows.forEach((row,i)=>{row.classList.toggle('up',i<restored);row.textContent=(i<restored?'✓ ONLINE · ':'⛔ OFFLINE · ')+systems[i];});
-  };
-  box.append(h('span',{class:'eyebrow'},'Centrum Logistyki Mikołaja · finał fabularny'),title,counter,
-    h('p',{class:'mono'},'Drużyny gotowe do finału: '+ready+' / '+teams.length),
-    key,h('div',{class:'grid2'},rows));
-  put(h('a',{href:'#',class:'back'},'← Terminal'),box,podium,h('p',{class:'muted small'},'Cztery stacje wystarczą. Opcjonalne misje nie blokują finału. Odliczanie jest prezentacją; zapisy punktów kontrolują reguły i czas serwera.'));
-  tick();clockTimer=setInterval(tick,250);
+    h("p",{class:"muted"},'Wszystkie cztery laboratoria zaliczone. Wynik waszej szkoły widać na dużym ekranie. Zadania poboczne są dla chętnych.'));
 }
 
 /* zadanie poboczne p10: "Przepełnienie sań" — symulacja przepełnienia bufora (buffer overflow).
@@ -1581,7 +1500,7 @@ function renderScreen(){
     const d = Math.round((end-n)/1000); left.textContent = d > 0 ? "do końca gry głównej: " + Math.floor(d/60) + " min " + String(d%60).padStart(2,"0") + " s" : "gra główna zakończona"; };
   tick(); clearInterval(clockTimer); clockTimer = setInterval(tick, 1000);
   put(
-    h("div",{class:"spread"}, h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Centrum Logistyki Mikołaja · ranking na żywo"), h("h1",{style:"font-size:2.6rem"},"Operacja Biegun")),
+    h("div",{class:"spread"}, h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},S.config.phase==="ended"?"Centrum Logistyki Mikołaja · wyniki końcowe":"Centrum Logistyki Mikołaja · ranking na żywo"), h("h1",{style:"font-size:2.6rem"},"Operacja Biegun")),
       h("div",{class:"stack",style:"gap:2px;align-items:flex-end"}, clock, left)),
     h("div",{class:"screen"},
       h("div",{class:"stack",style:"gap:14px"}, h("h2",null,"Szkoły · średnia punktów na drużynę"),
@@ -1720,25 +1639,26 @@ function renderAdmin(){
     h('p',{class:'muted small'},'Etap wydarzenia zmieniasz w osobnej karcie powyżej. Zapis wysyła tylko pola, które zmieniłeś.'));
   const { teams } = ranking();
   const table = h("section",{class:"card"}, h("div",{class:"spread"}, h("h2",null,"Drużyny"), h("span",{class:"pill"}, teams.length + " drużyn")),
-    h("p",{class:"muted small"},"„Finał” to opcjonalne punkty z teleturnieju (0–" + BONUS_MAX + "). Usuń drużynę, jeśli ma nieodpowiednią nazwę."),
+    h("p",{class:"muted small"},"Usuń drużynę, jeśli ma nieodpowiednią nazwę."),
     teams.length ? h("div",{class:"tablewrap"}, h("table",null,
-      h("thead",null,h("tr",null,h("th",null,"Drużyna"),h("th",null,"Szkoła"),h("th",{class:"num"},"Stacje"),h("th",{class:"num"},"Pkt"),h("th",null,"Finał"),h("th",null,""))),
+      h("thead",null,h("tr",null,h("th",null,"Drużyna"),h("th",null,"Szkoła"),h("th",{class:"num"},"Stacje"),h("th",{class:"num"},"Pkt"),h("th",null,""))),
       h("tbody",null, teams.map(t=>h("tr",null,
         h("td",null, t.name, h("div",{class:"muted mono small"}, t.id)), h("td",{class:"small"}, sch[t.school]||"?"),
-         h("td",{class:"num"}, t.st + "/4"), h("td",{class:"num mono"}, t.points), h("td",null, bonusInput(t)), h("td",{class:"num"},h('button',{class:'btn sm ghost',onclick:()=>loadAdminTeam(t.id)},'Prowadź'), delBtn(t)))))))
+         h("td",{class:"num"}, t.st + "/4"), h("td",{class:"num mono"}, t.points), h("td",{class:"num"},h('button',{class:'btn sm ghost',onclick:()=>loadAdminTeam(t.id)},'Prowadź'), delBtn(t)))))))
     : h("p",{class:"muted"},"Nikt się jeszcze nie zarejestrował."));
   put(top,
     h("div",{class:"row"}, h("a",{class:"tab",href:"#ekran",style:"text-decoration:none"},"Ekran do rzutnika ↗"), logout),
     adminMsg.text ? h("div",{class:"msg " + adminMsg.kind}, adminMsg.text) : null,
-    phaseCard(), settings, finaleControls(), h('button',{class:'btn ghost',onclick:exportCsv},'Eksport wyników CSV'), awardAuditCard(), table, adminDetailCard());
+    phaseCard(), settings, h('button',{class:'btn ghost',onclick:exportCsv},'Eksport wyników CSV'), awardAuditCard(), table, adminDetailCard());
 }
-// Ręczna zmiana etapu z potwierdzeniem; sterowanie finałem ma własne pytanie.
+// Ręczna zmiana etapu z potwierdzeniem.
 let phaseAsk=null;
 function phaseCard(){
   const current=PHASES[S.config.phase] ? S.config.phase : 'main'; // dawny etap „registration” traktujemy jak grę
   const select=h('select',{id:'set-phase'},Object.entries(PHASES).map(([id,text])=>h('option',{value:id,selected:(phaseAsk||current)===id},text)));
   const endMs=S.config.mainEndsAt?.toMillis?.()||0;
-  const warn=target=>target==='main'&&endMs<=Date.now()?'Termin gry głównej minął lub nie jest ustawiony — uczestnicy nie zapiszą flag. Najpierw ustaw termin w Ustawieniach.':'';
+  const warn=target=>target==='main'&&endMs<=Date.now()?'Termin gry głównej minął lub nie jest ustawiony — uczestnicy nie zapiszą flag. Najpierw ustaw termin w Ustawieniach.'
+    :target==='ended'?'Zakończenie zamknie zakładanie drużyn, dołączanie i wpisywanie flag. Zrób to dopiero po ostatniej klasie.':'';
   const body=phaseAsk&&phaseAsk!==current
     ? [h('p',null,'Zmienić etap: ',h('b',null,PHASES[current]),' → ',h('b',null,PHASES[phaseAsk]),'?'),
        warn(phaseAsk)?h('p',{class:'msg err small'},warn(phaseAsk)):null,
@@ -1752,15 +1672,6 @@ function phaseCard(){
   return h('section',{class:'card'},h('div',{class:'spread'},h('h2',null,'Etap wydarzenia'),h('span',{class:'pill gold'},PHASES[current])),body);
 }
 function flash(text, kind){ adminMsg = { text, kind }; render(); }
-function bonusInput(t){
-  const inp = h("input",{id:"b-"+t.id,type:"number",min:"0",max:String(BONUS_MAX),inputmode:"numeric",value:t.bonus ?? "",style:"width:80px;min-height:36px;padding:6px 8px"});
-  const save = h("button",{class:"btn sm ghost",onclick:async ()=>{
-    const v = inp.value === "" ? null : Math.round(Number(inp.value));
-    if (v !== null && !(v >= 0 && v <= BONUS_MAX)) return flash("Punkty z finału: od 0 do " + BONUS_MAX + ".","err");
-    try { await officialUpdate(t.id,{bonus:v ?? 0}); flash("Zapisano finał dla „" + t.name + "”.","good"); }
-    catch(e){ flash("Nie udało się zapisać.","err"); } }},"OK");
-  return h("div",{class:"row",style:"gap:6px;flex-wrap:nowrap"}, inp, save);
-}
 function delBtn(t){
   const wrap = h("span");
   const ask = ()=> wrap.replaceChildren(h("button",{class:"btn sm red",onclick:async ()=>{
@@ -2550,15 +2461,14 @@ function renderVulnerableGame(){
 const route = () => (location.hash||"").replace("#","");
 function render(){
   const r = route();
-  watchTeams(r === "ekran" || r === "final" || (r === "admin" && S.isAdmin));
-  if (!["ekran","final"].includes(r)) clearInterval(clockTimer);
+  watchTeams(r === "ekran" || (r === "admin" && S.isAdmin));
+  if (r !== "ekran") clearInterval(clockTimer);
   if (r !== "skarbiec"){ clearInterval(vaultTimer); vaultRoot = null; }
   if (r !== "siem") siemRoot = null;
   if (r !== "drzwi"){ doorAbort?.abort(); doorAbort = null; doorRoot = null; clearTimeout(doorReset); doorLearn=false; try { doorWake?.release(); } catch(e){} }
   if (r !== "gra" && gameRoot) stopGame();
   if (r === "gra") return renderGame();
   if (r === "ekran") renderScreen();
-  else if (r === 'final') renderFinal();
   else if (r === "admin") renderAdmin();
   else if (r === "pulapka") renderTrap();
   else if (r === "skarbiec") renderVault();
@@ -2570,7 +2480,6 @@ function render(){
 function refresh(){
   const r = route(), a = document.activeElement, typing = a && ["INPUT","SELECT","TEXTAREA"].includes(a.tagName);
   if (r === "ekran") return renderScreen();
-  if (r === 'final') return renderFinal();
   if (typing) return;
   if (r === "admin") return S.user && !S.user.isAnonymous ? renderAdmin() : undefined; // nie kasuj formularza logowania
   if (r === "pulapka" || r === "skarbiec" || r === "siem" || r === "drzwi" || r === "gra") return;
