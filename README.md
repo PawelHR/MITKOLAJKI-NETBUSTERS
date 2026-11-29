@@ -1,14 +1,9 @@
 # 🎅 Operacja Biegun
 
-Mikołajkowa gra terenowa koła cyberbezpieczeństwa NETBUSTERS dla uczniów czterech szkół średnich.
-Drużyny po 3–4 osoby przechodzą 4 laboratoria ze sprzętem, a między salami rozwiązują zadania poboczne. Telefon służy im za **terminal misji**: prowadzi fabułę, przyjmuje flagi zdobyte na stacjach i pokazuje **ranking szkół**.
+Mikołajkowa gra edukacyjna koła cyberbezpieczeństwa NETBUSTERS dla uczniów czterech szkół średnich.
+Drużyny po 3–4 osoby przechodzą 4 laboratoria ze sprzętem, a między laboratoriami rozwiązują zadania poboczne. Telefon służy im za **terminal misji**: prowadzi fabułę, przyjmuje flagi zdobyte na stacjach i pokazuje **ranking szkół**.
 
-**Gra:** https://operacja-biegun.web.app (zmiany w repozytorium nie oznaczają wdrożenia).
-**Bez frameworka i płatnego backendu:** HTML/CSS/JS, Firebase Hosting, Auth i Firestore na darmowym planie Spark.
-
-> **ALARM 03:12 · nieautoryzowany dostęp do Centrum Logistyki Mikołaja · podpis: GR1NCH**
-> W nocy Grinch przejął system, który rozdziela prezenty. Każda drużyna to zespół reagowania na incydenty.
-> Przejdźcie cztery laboratoria, odzyskajcie cztery fragmenty klucza głównego i przywróćcie system, zanim prezenty trafią pod złe adresy.
+**Gra:** https://operacja-biegun.web.app
 
 ---
 
@@ -82,8 +77,8 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 
 ### Punkty
 
-- **Oficjalnie:** 100 za stację, maks. **400**. Nie ma finału ani punktów bonusowych (pole `bonus` w danych zostaje równe 0 i reguły nie pozwalają go zmienić).
-- **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Co zdradza zdjęcie 20, Darmowe pierniki 30, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30. Maksimum **210**. Misja Grand Scam Auto VI (fałszywa „beta” gry z infostealerem) jest tymczasowo ukryta: kod zostaje, ale nie ma jej w terminalu ani w licznikach. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
+- **Oficjalnie:** 100 za stację, maks. **400**.
+- **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Co zdradza zdjęcie 20, Darmowe pierniki 30, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30. Maksimum **210**. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
 - Ranking szkoły: dokładna średnia oficjalnych punktów drużyn z co najmniej jedną stacją. Zaokrąglamy tylko wyświetlanie. **Remis = wspólne miejsce**, bez premii za sumę czy liczbę drużyn.
 - CSV UTF-8 z BOM i średnikami, z zabezpieczeniem przed formułami w nazwach.
 
