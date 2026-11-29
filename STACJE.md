@@ -168,7 +168,7 @@ Fajne uzupełnienie w Sali 2 dla drużyn czekających na kącik stacji 4, przy `
 
 ## Zadania w drodze i zakończenie
 
-Zadania poboczne są opcjonalne, bez wpływu na ranking: dotychczasowe 7 (w tym bot rozszerzony o agenta), **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu) Łącznie 8 zadań i 210 pkt edukacyjnych. Misja Grand Scam Auto VI jest tymczasowo ukryta i nie pojawia się w terminalu. Punkty edukacyjne pokazuje osobna tabela „Hakerzy” na rzutniku `#ekran`. Nie pobieramy plików wykonywalnych, nie kopiujemy nic do schowka, nie używamy aktywnych podejrzanych linków ani API AI.
+Zadania poboczne są opcjonalne, bez wpływu na ranking: Prezent czy pułapka, Hasło do sań, Szyfr elfów, Elf-bot (z drugim etapem o bezpieczeństwie agenta AI), SQL injection i **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu). Łącznie 6 zadań i 160 pkt edukacyjnych. Punkty edukacyjne pokazuje osobna tabela „Hakerzy” na rzutniku `#ekran`. Nie pobieramy plików wykonywalnych, nie kopiujemy nic do schowka, nie używamy aktywnych podejrzanych linków ani API AI.
 
 Cztery stacje wystarczą, zadania poboczne są dodatkiem. Na koniec tury każdej klasy pokazujemy wyniki szkoły na `#ekran` i wręczamy dyplomy uczestnictwa. Finału ani teleturnieju nie ma. **Po ostatniej klasie** koordynator zmienia etap na „Wydarzenie zakończone” (wcześniej zablokowałby flagi kolejnym klasom): `#ekran` pokazuje wyniki końcowe i podium szkół. Na koniec pobiera CSV z wynikami.
 

@@ -30,7 +30,7 @@ Otwórz `http://127.0.0.1:5000`. Panel ma testowe konto z `tests/seed.cjs` (wył
 
 ## 3. Migracja istniejącej gry — obowiązkowa, kontrolowana
 
-Nowe reguły **nie są zgodne ze starym schematem**. Nie ma samoczynnego usuwania ani przenoszenia danych. Przeprowadź próbę na kopii projektu, nie podczas trwającej gry. Opis wykonanej migracji istniejącej produkcji: [WDROZENIE.md](WDROZENIE.md). Poniższa procedura pozostaje instrukcją dla kolejnych instalacji lub kontroli ręcznej.
+Nowe reguły **nie są zgodne ze starym schematem**. Nie ma samoczynnego usuwania ani przenoszenia danych. Przeprowadź próbę na kopii projektu, nie podczas trwającej gry. Poniższa procedura pozostaje instrukcją dla kolejnych instalacji lub kontroli ręcznej.
 
 1. Uzgodnij okno techniczne. Wykonaj prywatną kopię starych dokumentów dostępnymi narzędziami organizatora (konsola / lokalny odczyt Admin SDK). Nie commituj eksportu: zawiera dawne sekrety i pseudonimy. Eksport zarządzany Google może wymagać Blaze — nie jest wymagany do tej migracji.
 2. Uznaj dawne PIN-y i zaproszenia za ujawnione, także te w historii Git i na wydrukach. Nie używaj ich ponownie. Stare `config/ranking` nie jest już publicznie czytane.

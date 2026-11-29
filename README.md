@@ -73,12 +73,11 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 | `/#skarbiec` | Komputery w Sali 1 (stacja 2): symulator haseł, sól, projekt zabezpieczeń logowania; odpowiedź to jawny rekwizyt |
 | `/#siem` | Komputery w Sali 2 (stacja 3): North Pole SIEM — zapytania, histogram, alerty, zgłoszenie incydentu i PIN zadania 4 |
 | `/#drzwi` | Demonstracyjny czytnik NFC i pełny ekran; konfiguracja tylko po logowaniu |
-| `/#pulapka` | Edukacyjny plakat o quishingu |
 
 ### Punkty
 
 - **Oficjalnie:** 100 za stację, maks. **400**.
-- **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Co zdradza zdjęcie 20, Darmowe pierniki 30, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30. Maksimum **210**. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
+- **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30. Maksimum **160**. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
 - Ranking szkoły: dokładna średnia oficjalnych punktów drużyn z co najmniej jedną stacją. Zaokrąglamy tylko wyświetlanie. **Remis = wspólne miejsce**, bez premii za sumę czy liczbę drużyn.
 - CSV UTF-8 z BOM i średnikami, z zabezpieczeniem przed formułami w nazwach.
 
@@ -147,8 +146,8 @@ Konto testowe jest wyłącznie w `tests/seed.cjs`; nigdy nie używaj go na produ
 
 **Nie wdrażaj na stare dokumenty bez migracji schematu.** Dawne PIN-y uznaj za ujawnione. Usunięcie z pliku nie usuwa ich z historii repozytorium. Nie używaj ich nigdzie ponownie.
 
-Szczegóły konfiguracji, kontrolowanej migracji bez kasowania drużyn i kolejności wdrażania: **[INSTRUKCJA.md](INSTRUKCJA.md)**. Jedynym źródłem wdrażanych reguł jest `firestore.rules`; `firestore.local.rules` zawiera ten sam bezsekretowy zestaw dla zgodności lokalnej, nie inne PIN-y. Narzędzia nie wdrażają nic samoczynnie. Wdrożenie na wyraźne polecenie właściciela opisuje **[WDROZENIE.md](WDROZENIE.md)**.
+Szczegóły konfiguracji, kontrolowanej migracji bez kasowania drużyn i kolejności wdrażania: **[INSTRUKCJA.md](INSTRUKCJA.md)**. Jedynym źródłem wdrażanych reguł jest `firestore.rules`; `firestore.local.rules` zawiera ten sam bezsekretowy zestaw dla zgodności lokalnej, nie inne PIN-y. Narzędzia nie wdrażają nic samoczynnie.
 
-Materiały drukowane pozostają w `plakaty/` (plakaty, ulotki i dyplom uczestnictwa `dyplom.pdf`: A4 poziomo, imię i szkołę wpisuje się ręcznie), skrypt demonstracyjny w `stacja4-badusb/`. Stary wariant portalu w `stacja1-portal/` jest archiwalny, nie należy do obecnej stacji 1.
+Materiały drukowane pozostają w `plakaty/` (plakaty, ulotki i dyplom uczestnictwa `dyplom.pdf`: A4 poziomo, imię i szkołę wpisuje się ręcznie), skrypt demonstracyjny w `stacja4-badusb/`.
 
 **Przed wydarzeniem:** [CHECKLISTA.md](CHECKLISTA.md). Wyniki weryfikacji i ograniczenia: [TESTY.md](TESTY.md).

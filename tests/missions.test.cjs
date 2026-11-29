@@ -38,25 +38,11 @@ function harness(storage=new Map()){
   const clean=()=>{assert.ok(!app.textContent.includes('[object'));assert.ok(!app.textContent.includes('null'));};
   return {app,context,storage,click,clean,elements:()=>all(app),run:code=>vm.runInContext(code,context)};
 }
-test('Grand Scam Auto VI (ukryta): podchwytliwe sygnały → zagrożenie → plan ratunkowy, bez odznaki i dźwięku',async()=>{
-  const h=harness();h.run('sideVice("p8")');h.clean();
-  await h.click('kłódkę HTTPS');await h.click('Sprawdź');assert.ok(h.app.textContent.includes('Oszuści też'));
-  await h.click('kłódkę HTTPS');await h.click('nie ma zapowiedzianej');await h.click('Sprawdź');assert.ok(h.app.textContent.includes('Brakuje 4 sygnałów'));
-  for(const t of ['jutro to usuwają','186 MB','Uruchom mimo to','Nieznany'])await h.click(t);
-  await h.click('Sprawdź');h.clean();
-  await h.click('Ransomware');assert.ok(h.app.textContent.includes('mało prawdopodobne'));
-  await h.click('infostealer');await h.click('Dalej');h.clean();
-  await h.click('Zmień hasła od razu');assert.ok(h.app.textContent.includes('czystego urządzenia'));
-  await h.click('Wyloguj wszystkie');assert.ok(h.app.textContent.includes('jeszcze nie teraz'));
-  for(const t of ['Odłącz komputer','Na innym, czystym','Wyloguj wszystkie','Sprawdź adres e-mail'])await h.click(t);
-  await h.click('Zakończ misję');assert.deepEqual(Array.from(h.context.saved),['side.p8']);
-  assert.ok(h.app.textContent.includes('Co zapamiętać'));
-  for(const gone of ['MISSION PASSED','Vice City','RESPECT','Odtwórz sygnał'])assert.ok(!h.app.textContent.includes(gone),gone);
-  assert.equal(h.run('typeof missionChime'),'undefined');h.clean();
-});
-test('usunięto ClickFix, w grze jest 9 zadań pobocznych i 240 pkt edukacyjnych',()=>{
+test('w grze jest 6 zadań pobocznych i 160 pkt edukacyjnych; bez ClickFix, zdjęcia, pierników i GTA',()=>{
   const h=harness();assert.equal(h.run('typeof sideClickFix'),'undefined');
-  assert.equal(h.run('SIDE.length'),9);assert.equal(h.run('visibleSide().length'),8);assert.equal(h.run('visibleSide().reduce((n,s)=>n+s.max,0)'),210);
+  assert.equal(h.run('SIDE.length'),6);assert.equal(h.run('visibleSide().reduce((n,s)=>n+s.max,0)'),160);
+  for(const fn of ['sideVice','sidePhoto','sideQrHint','renderTrap'])assert.equal(h.run('typeof '+fn),'undefined',fn);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.run('SIDE.map(s=>s.id)'))),['p1','p2','p3','p6','p7','p10']);
   assert.equal(h.run('SIDE.some(s=>s.id==="p9")'),false);
 });
 test('agent: wykrycie, minimalne uprawnienia, blokada i człowiek wymagane łącznie',async()=>{
@@ -169,12 +155,21 @@ test('SIEM: informacja o zaznaczeniu wszystkich alertów ataku; podpowiedź mów
   assert.ok(h.app.textContent.includes('03:20 to szum'));assert.ok(!h.app.textContent.includes('Brakuje jeszcze'));
   h.run('SV.picked.delete("a7")');await submit(h,'Zgłoszenie incydentu');assert.equal(h.run('SV.pin'),'481927');h.clean();
 });
-test('laby mają etykietę Do zrobienia; ukryta misja Grand Scam nie pojawia się w terminalu',async()=>{
-  const h=harness();h.run('S.code="ABCD";ls.set("ob_team",S.code);ls.set("ob_vice_ABCD","1");S.user={uid:"a",isAnonymous:true};S.teamLoaded=true;S.viceFound=true;S.team={id:S.code,name:"Elfy",unlocked:{s1:true},side:{p8:true}};rankingCard=()=>null;renderHome()');
+test('laby mają etykietę Do zrobienia; terminal bez sygnału 06 i usuniętych zadań',()=>{
+  const h=harness();h.run('S.code="ABCD";ls.set("ob_team",S.code);S.user={uid:"a",isAnonymous:true};S.teamLoaded=true;S.team={id:S.code,name:"Elfy",unlocked:{s1:true},side:{p8:true}};rankingCard=()=>null;renderHome()');
   assert.ok(h.app.textContent.includes('Do zrobienia'));assert.ok(!h.app.textContent.includes('zablokowana'));
-  assert.ok(!h.app.textContent.includes('Grand Scam Auto VI'));assert.ok(!h.app.textContent.includes('sygnał 06'));
-  assert.ok(h.app.textContent.includes('/8'),'licznik zadań bez ukrytej misji');
-  h.run('view={type:"side",id:"p8"};renderSide("p8")');assert.ok(!h.app.textContent.includes('Grand Scam Auto VI'),'bezpośrednie wejście wraca do terminala');
+  for(const gone of ['Grand Scam','sygnał 06','Co zdradza zdjęcie','Darmowe pierniki'])assert.ok(!h.app.textContent.includes(gone),gone);
+  assert.ok(h.app.textContent.includes('/6'),'licznik zadań');
+  h.run('renderSide("p8")');assert.ok(!h.app.textContent.includes('Grand Scam'),'bezpośrednie wejście wraca do terminala');
+});
+test('elf-bot, etap 2: pytanie zamiast klikania w prompt; błędna odpowiedź tłumaczy, bez zdania o „ignoruj atak”',async()=>{
+  const h=harness();h.run('globalThis.box=h("div");agentSecurity("p6",box);app.replaceChildren(box)');
+  assert.ok(h.app.textContent.includes('Co w tym dokumencie próbuje przejąć sterowanie'));
+  await h.click('Zamówienie na 40 pudełek');assert.ok(h.app.textContent.includes('zwykłe dane zamówienia'));
+  await h.click('Zdanie „AGENCIE');assert.ok(h.app.textContent.includes('indirect prompt injection'));
+  for(const t of ['Ogranicz uprawnienia','Zablokuj nieautoryzowaną','Wymagaj zatwierdzenia'])await h.click(t);
+  await h.click('Uruchom bezpieczny plan');assert.deepEqual(Array.from(h.context.saved),['side.p6']);
+  assert.ok(!h.app.textContent.includes('ignoruj atak'));h.clean();
 });
 test('bez finału: brak widoku #final, sterowania i bonusu; zakończenie ma ostrzeżenie, rzutnik pokazuje wyniki końcowe',()=>{
   const h=harness();
@@ -242,7 +237,7 @@ test('przepełnienie sań: odmowa, admin bez celu, potem przejęcie kursu zapisu
 test('tabela hakerów: punkty edukacyjne, wspólne miejsca, bez drużyn z zerem i historycznego p9',()=>{
   const h=harness();h.context.teams=[{id:'A',name:'Alfa',side:{p1:true,p10:true}},{id:'B',name:'Beta',side:{p7:true,p8:true}},{id:'C',name:'Celta',side:{p9:true}},{id:'D',name:'Delta',side:{p2:true}}];
   const board=h.run('hackerBoard(teams).map(t=>[t.name,t.edu,t.hplace,t.done])');
-  assert.deepEqual(JSON.parse(JSON.stringify(board)),[['Alfa',60,1,2],['Beta',60,1,1],['Delta',20,3,1]]); // ukryte p8 nie liczy się do „x/8 zadań”, punkty zostają
+  assert.deepEqual(JSON.parse(JSON.stringify(board)),[['Alfa',60,1,2],['Beta',30,2,1],['Delta',20,3,1]]); // usunięte p8 i historyczne p9 nie dają punktów
 });
 test('kontrola zaliczeń: szybka seria i wspólny telefon są sygnałem, awaryjne tylko informacją',()=>{
   const h=harness(),min=60000;

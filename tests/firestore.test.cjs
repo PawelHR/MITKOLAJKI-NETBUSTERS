@@ -199,7 +199,7 @@ test('dwa telefony mogą dołączyć równocześnie, nie nadpisując drużyny an
 test('pełny stan misji nadal pozwala zapisać ostatnie zadanie',async()=>{
   const full={...team(),unlocked:{s1:true,s2:true,s3:true,s4:true},side:Object.fromEntries(Array.from({length:7},(_,i)=>['p'+(i+1),true])),soc:{open:true,mail:true,idor:true,logs:true,triage:true,resp:true}};
   await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();await setDoc(doc(d,'teams',id),full);await setDoc(doc(d,'leaderboard',id),pub(full));});
-  await assertSucceeds(updateDoc(doc(db('alice'),'teams',id),{'side.p8':true}));
+  await assertSucceeds(updateDoc(doc(db('alice'),'teams',id),{'side.p10':true}));
 });
 async function flagBatch(uid,station,flag){
   const d=db(uid),snapshot=await getDoc(doc(d,'teams',id)),t=snapshot.data(),next={...t,unlocked:{...t.unlocked,[station]:true}},b=writeBatch(d);
@@ -243,7 +243,7 @@ test('wyłączona flaga oraz samo utworzenie audytu bez statusu nie są zaliczen
 });
 test('usunięte zadanie p9 nie przyjmuje nowych zaliczeń, historia nie blokuje pozostałych',async()=>{
   const r=doc(db('alice'),'teams',id);await assertFails(updateDoc(r,{'side.p9':true}));
-  await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'teams',id),{'side.p9':true}));await assertSucceeds(updateDoc(r,{'side.p8':true}));
+  await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'teams',id),{'side.p9':true}));await assertSucceeds(updateDoc(r,{'side.p10':true}));
 });
 test('cztery flagi różnych labów dają dokładnie cztery statusy i gotowość do finału',async()=>{
   for(const s of ['s1','s2','s3','s4'])await assertSucceeds(flagBatch('alice',s,'FLAG_'+s.toUpperCase()+'_TEST'));
@@ -314,4 +314,9 @@ test('cztery szkoły: drużyna może należeć do szkoły nr 4 (indeks 3), ale n
     b.set(doc(d,'leaderboard',tid),pub(t));b.set(doc(d,'joinCodes',code),{teamId:tid,createdAt:serverTimestamp()});return b.commit();};
   await assertSucceeds(mk('s4','SZK4','SZKK24',3));
   await assertFails(mk('s5','SZK5','SZKK25',4));
+});
+test('usunięte zadania p4, p5 i p8 nie przyjmują nowych zaliczeń',async()=>{
+  const r=doc(db('alice'),'teams',id);
+  for(const k of ['p4','p5','p8'])await assertFails(updateDoc(r,{['side.'+k]:true}));
+  await assertSucceeds(updateDoc(r,{'side.p1':true}));
 });
