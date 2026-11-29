@@ -167,7 +167,14 @@ Fajne uzupełnienie w Sali 2 dla drużyn czekających na kącik stacji 4, przy `
 
 ## Zadania w drodze i zakończenie
 
-Zadania poboczne są opcjonalne, bez wpływu na ranking: Prezent czy pułapka, Hasło do sań, Szyfr elfów, Elf-bot (z drugim etapem o bezpieczeństwie agenta AI), SQL injection i **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu). Łącznie 6 zadań i 160 pkt edukacyjnych. Punkty edukacyjne pokazuje osobna tabela „Hakerzy” na rzutniku `#ekran`. Nie pobieramy plików wykonywalnych, nie kopiujemy nic do schowka, nie używamy aktywnych podejrzanych linków ani API AI.
+Zadania poboczne są opcjonalne, bez wpływu na ranking: Prezent czy pułapka, Hasło do sań, Szyfr elfów, Elf-bot (z drugim etapem o bezpieczeństwie agenta AI), SQL injection i **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu) oraz **Agent Grincha: 9 z 10**. Łącznie 7 zadań i 190 pkt edukacyjnych.
+
+**Agent Grincha: 9 z 10** (ok. 4 min) jest wzorowany na prawdziwym narzędziu ARTEX (2026). To otwarte narzędzie do testów bezpieczeństwa sterowane przez AI, nadużywane przez grupy powiązane z państwami. Agent w grze jest fikcyjny. Drużyna przechodzi 3 etapy:
+1. Czyta log ataku i rozpoznaje, co jest najgroźniejsze. Nie nowa technika, tylko tempo i praca w pętli.
+2. Ma 4 poprawki na 10 usług elfów. Musi znaleźć 3 dziury: starą bibliotekę, upload dowolnych plików i konto testowe. Jeśli zostawi choć jedną, agent wchodzi właśnie przez nią.
+3. Układa plan po wycieku kont: zmiana powtórzonych haseł, 2FA lub passkey, czujność na phishing „Twoje dane wyciekły” i zastrzeżenie PESEL. Bez pułapek, takich jak wpisywanie hasła na stronie „sprawdzającej wyciek” albo płacenie za „usunięcie danych”.
+
+Przy podsumowaniu prowadzący może dodać, że ARTEX nie wymyśla nowych ataków. Robi znane rzeczy szybko i głośno, więc liczy się szybka reakcja na alarm. Punkty edukacyjne pokazuje osobna tabela „Hakerzy” na rzutniku `#ekran`. Nie pobieramy plików wykonywalnych, nie kopiujemy nic do schowka, nie używamy aktywnych podejrzanych linków ani API AI.
 
 Cztery stacje wystarczą, zadania poboczne są dodatkiem. Na koniec tury każdej klasy pokazujemy wyniki szkoły na `#ekran` i wręczamy dyplomy uczestnictwa. Finału ani teleturnieju nie ma. **Po ostatniej klasie** koordynator zmienia etap na „Wydarzenie zakończone” (wcześniej zablokowałby flagi kolejnym klasom): `#ekran` pokazuje wyniki końcowe i podium szkół. Na koniec pobiera CSV z wynikami.
 

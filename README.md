@@ -77,7 +77,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 ### Punkty
 
 - **Oficjalnie:** 100 za stację, maks. **400**.
-- **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30. Maksimum **160**. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
+- **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30, Agent Grincha: 9 z 10 (agent AI w stylu ARTEX i wyciek kont) 30. Maksimum **190**. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
 - Ranking szkoły: dokładna średnia oficjalnych punktów drużyn z co najmniej jedną stacją. Zaokrąglamy tylko wyświetlanie. **Remis = wspólne miejsce**, bez premii za sumę czy liczbę drużyn.
 - CSV UTF-8 z BOM i średnikami, z zabezpieczeniem przed formułami w nazwach.
 

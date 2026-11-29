@@ -44,7 +44,7 @@ service cloud.firestore {
         && d.school in [0,1,2,3] && d.registrationOpen is bool
         && d.bonus is int && d.bonus >= 0 && d.bonus <= 100
         && monotone({},d.unlocked,['s1','s2','s3','s4'])
-        && monotone({},d.side,['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10'])
+        && monotone({},d.side,['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11'])
         && monotone({},d.soc,['open','mail','idor','logs','triage','resp']);
     }
     function mirrored(t, d) {
@@ -70,8 +70,8 @@ service cloud.firestore {
     function educationalUpdate() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['side','soc'])
         // p4, p5, p8 i p9 zostają wyłącznie jako historyczne dane, bez nowego zaliczania.
-        && monotone(resource.data.side,request.resource.data.side,['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10'])
-        && request.resource.data.side.diff(resource.data.side).addedKeys().hasOnly(['p1','p2','p3','p6','p7','p10'])
+        && monotone(resource.data.side,request.resource.data.side,['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11'])
+        && request.resource.data.side.diff(resource.data.side).addedKeys().hasOnly(['p1','p2','p3','p6','p7','p10','p11'])
         && request.resource.data.side.diff(resource.data.side).addedKeys().size()
            + request.resource.data.soc.diff(resource.data.soc).addedKeys().size() == 1
         && monotone(resource.data.soc,request.resource.data.soc,['open','mail','idor','logs','triage','resp'])

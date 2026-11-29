@@ -114,11 +114,11 @@ test('limit oczekiwania na serwer nie blokuje lokalnego zakończenia sesji',asyn
   const h=sessionHarness({paired:true});h.context.setTimeout=fn=>setTimeout(fn,0);h.run('writeBatch=()=>({delete(){},commit:()=>new Promise(()=>{})})');
   await h.run('endComputerSession()');assert.equal(h.session.size,0);assert.equal(h.run('S.user.uid'),'fresh');assert.match(h.run('S.notice'),/Nie potwierdzono odłączenia/);
 });
-test('w grze jest 6 zadań pobocznych i 160 pkt edukacyjnych; bez ClickFix, zdjęcia, pierników i GTA',()=>{
+test('w grze jest 7 zadań pobocznych i 190 pkt edukacyjnych; bez ClickFix, zdjęcia, pierników i GTA',()=>{
   const h=harness();assert.equal(h.run('typeof sideClickFix'),'undefined');
-  assert.equal(h.run('SIDE.length'),6);assert.equal(h.run('visibleSide().reduce((n,s)=>n+s.max,0)'),160);
+  assert.equal(h.run('SIDE.length'),7);assert.equal(h.run('visibleSide().reduce((n,s)=>n+s.max,0)'),190);
   for(const fn of ['sideVice','sidePhoto','sideQrHint','renderTrap'])assert.equal(h.run('typeof '+fn),'undefined',fn);
-  assert.deepEqual(JSON.parse(JSON.stringify(h.run('SIDE.map(s=>s.id)'))),['p1','p2','p3','p6','p7','p10']);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.run('SIDE.map(s=>s.id)'))),['p1','p2','p3','p6','p7','p10','p11']);
   assert.equal(h.run('SIDE.some(s=>s.id==="p9")'),false);
 });
 test('agent: wykrycie, minimalne uprawnienia, blokada i człowiek wymagane łącznie',async()=>{
@@ -235,7 +235,7 @@ test('laby mają etykietę Do zrobienia; terminal bez sygnału 06 i usuniętych 
   const h=harness();h.run('S.code="ABCD";ls.set("ob_team",S.code);S.user={uid:"a",isAnonymous:true};S.teamLoaded=true;S.team={id:S.code,name:"Elfy",unlocked:{s1:true},side:{p8:true}};rankingCard=()=>null;renderHome()');
   assert.ok(h.app.textContent.includes('Do zrobienia'));assert.ok(!h.app.textContent.includes('zablokowana'));
   for(const gone of ['Grand Scam','sygnał 06','Co zdradza zdjęcie','Darmowe pierniki'])assert.ok(!h.app.textContent.includes(gone),gone);
-  assert.ok(h.app.textContent.includes('/6'),'licznik zadań');
+  assert.ok(h.app.textContent.includes('/7'),'licznik zadań');
   h.run('renderSide("p8")');assert.ok(!h.app.textContent.includes('Grand Scam'),'bezpośrednie wejście wraca do terminala');
 });
 test('elf-bot, etap 2: pytanie zamiast klikania w prompt; błędna odpowiedź tłumaczy, bez zdania o „ignoruj atak”',async()=>{
@@ -335,4 +335,20 @@ test('cztery szkoły: konfiguracja z trzema nazwami dostaje „Szkoła 4”, for
   assert.deepEqual(opts,['0','1','2','3']);
   const r=h.run('buildRanking([{id:"A",name:"A",school:3,unlocked:{s1:true}}],schools()).sch');
   assert.equal(r.length,4);assert.equal(r[0].name,'Szkoła 4');
+});
+test('agent Grincha (ARTEX): pytanie o tempo, jedna dziura wystarczy, plan po wycieku bez pułapek',async()=>{
+  const h=harness();h.run('S.team={side:{}};sideAgent("p11")');h.clean();
+  assert.ok(h.app.textContent.includes('GR1NCH-AI'));
+  await h.click('nowej, nieznanej');assert.ok(h.app.textContent.includes('Nowe jest tempo'));
+  await h.click('półtorej minuty');assert.ok(h.app.textContent.includes('Zostało poprawek: 4'));
+  for(const t of ['Panel magazynu','Grafik zmian','Sklep elfów'])await h.click(t);
+  await h.click('Wypuść falę 3');assert.ok(h.app.textContent.includes('wszedł przez „Listy do Mikołaja”'));assert.ok(h.app.textContent.includes('2 z 3'));
+  await h.click('Listy do Mikołaja');assert.ok(h.app.textContent.includes('Zostało poprawek: 0'));
+  const blocked=h.elements().find(e=>e.tagName==='BUTTON'&&e.textContent.includes('Poczta elfów'));assert.equal(blocked.disabled,true,'limit 4 poprawek');
+  await h.click('Wypuść falę 3');assert.ok(h.app.textContent.includes('Etap 3'));assert.equal(h.context.saved.length,0);
+  await h.click('Zmienić hasło');await h.click('Wpisać swoje hasło');await h.click('Zatwierdź plan');assert.ok(h.app.textContent.includes('phishing po wycieku'));
+  await h.click('Wpisać swoje hasło');await h.click('Zatwierdź plan');assert.ok(h.app.textContent.includes('brakuje jeszcze 3 kroków'));
+  for(const t of ['Włączyć 2FA','Uważać na SMS','zastrzec go w mObywatelu'])await h.click(t);
+  await h.click('Zatwierdź plan');assert.ok(h.app.textContent.includes('Na serio: ARTEX'));assert.ok(h.app.textContent.includes('9 z 10'));
+  assert.deepEqual(Array.from(h.context.saved),['side.p11']);h.clean();
 });

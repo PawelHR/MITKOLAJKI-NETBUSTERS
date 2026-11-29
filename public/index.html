@@ -250,6 +250,7 @@ const SIDE = [
   { id:"p6", name:"Zhakuj elfa-bota", max:30, short:"Bot pilnuje tajnego słowa. Namówcie go, żeby je zdradził." },
   { id:"p7", name:"Dziurawy panel elfów", max:30, short:"Zaloguj się do panelu bez hasła. Zobaczycie, czym jest SQL injection." },
   { id:"p10", name:"Przepełnienie sań", max:30, short:"Za długie imię kierowcy nadpisuje pamięć sań. Przejmijcie kurs — buffer overflow." },
+  { id:"p11", name:"Agent Grincha: 9 z 10", max:30, short:"Agent AI w stylu ARTEX szuka jednej dziury i wykrada konta. Załatajcie wszystko i ratujcie elfy po wycieku." },
 ];
 const visibleSide = () => SIDE.filter(s=>!s.hidden); // ukryte misje nie trafiają do listy ani liczników
 const TEAM_MAX = 4; // ten sam limit sprawdzają reguły Firestore (memberCount)
@@ -1225,7 +1226,7 @@ async function finishSide(id, container, value){
 function renderSide(id){
   if(!visibleSide().some(s=>s.id===id)){view={type:'home'};return renderHome();}
   if ((S.team.side||{})[id]) return sideShell(id, doneCard(id));
-  const task=({ p1:sideSwipe, p2:sidePass, p3:sideCipher, p6:sideBot, p7:sideSqli, p10:sideOverflow })[id];
+  const task=({ p1:sideSwipe, p2:sidePass, p3:sideCipher, p6:sideBot, p7:sideSqli, p10:sideOverflow, p11:sideAgent })[id];
   if(!task){view={type:'home'};return renderHome();}task(id);
 }
 
@@ -1530,6 +1531,106 @@ function sideOverflow(id){
     h('div',{class:'row'}, h('button',{class:'btn',type:'submit'},'Uruchom sanie'), hintBtn), hintBox);
   sideShell(id, h('p',null,'Grinch chce przekierować sanie do swojej jaskini. Panel startowy przyjmuje tylko imię kierowcy… ale nie sprawdza jego długości. Przejmijcie kurs: zostańcie adminem i ustawcie cel GRINCH.'),
     form, res, h('p',{class:'muted small'},'Symulacja w przeglądarce: niczego nie uruchamiamy, tylko pokazujemy pamięć.'));
+  draw();
+}
+
+/* zadanie poboczne p11: "Agent Grincha: 9 z 10" — na wzór prawdziwego ARTEX (2026).
+   Fikcyjny agent: znane luki, rekonesans do bazy wiedzy, praca w pętli i krótkich falach.
+   Lekcje: AI przyspiesza stare ataki, wystarczy jedna niezałatana usługa,
+   wyciek haseł prowadzi do przejęć na innych kontach. Nic nie jest uruchamiane naprawdę. */
+const AGENT_LOG = [
+  ['03:12:01','Rekonesans: znaleziono 10 usług elfów. Dopisano je do bazy wiedzy agenta.'],
+  ['03:12:09','Fala 1 (8 s): 400 żądań do sklepu elfów. WAF blokuje, agent sam zwalnia tempo.'],
+  ['03:12:40','Fala 2: stara biblioteka w panelu magazynu ma znaną od lat lukę. Przejęto panel.'],
+  ['03:12:52','Magazyn dopisany do bazy wiedzy. Uruchomiono 3 kolejnych agentów.'],
+  ['03:13:30','Z bazy magazynu wyciekło 2000 kont elfów: e-mail i hasło.'],
+  ['03:13:41','Te same hasła sprawdzone na poczcie elfów: 37 kont przejętych.']];
+const AGENT_Q = [
+  {t:'Agent użył nowej, nieznanej nikomu techniki ataku',ok:false,why:'Nie. Stara luka w nieaktualnej bibliotece i powtórzone hasła to problemy znane od lat. Nowe jest tempo.'},
+  {t:'Wszystko trwało półtorej minuty, a agent sam w pętli wybierał następny cel',ok:true},
+  {t:'Agent był niewidzialny, nikt nie mógł go zauważyć',ok:false,why:'Był głośny: WAF widział pierwszą falę. Problem w tym, że nikt nie zareagował od razu.'}];
+const AGENT_SERVICES = [
+  {id:'shop',name:'Sklep elfów',d:'WAF włączony, aktualizacje automatyczne',hole:false},
+  {id:'stock',name:'Panel magazynu',d:'Biblioteka nieaktualizowana od 2023, w sieci opisana luka',hole:true,fix:'aktualizacja biblioteki'},
+  {id:'mail',name:'Poczta elfów',d:'Logowanie z drugim składnikiem (2FA)',hole:false},
+  {id:'letters',name:'Listy do Mikołaja',d:'Formularz przyjmuje każdy plik, także skrypty .php',hole:true,fix:'przyjmowanie tylko zdjęć i PDF'},
+  {id:'map',name:'Mapa sań',d:'Dostępna tylko z sieci wewnętrznej',hole:false},
+  {id:'shifts',name:'Grafik zmian',d:'Zostawione konto testowe: login test, hasło test',hole:true,fix:'usunięcie konta testowego'},
+  {id:'home',name:'Strona główna',d:'Statyczna strona bez logowania',hole:false},
+  {id:'api',name:'API prezentów',d:'Sprawdza, czy prezent należy do zalogowanego elfa',hole:false},
+  {id:'backup',name:'Kopie zapasowe',d:'Szyfrowane, trzymane offline',hole:false},
+  {id:'chat',name:'Czat elfów',d:'Długie hasła i limit prób logowania',hole:false}];
+const AGENT_PATCHES = 4;
+const LEAK_PLAN = [
+  {t:'Zmienić hasło w tym serwisie i wszędzie, gdzie było takie samo',ok:true},
+  {t:'Włączyć 2FA albo passkey na ważnych kontach',ok:true},
+  {t:'Uważać na SMS-y i maile „Twoje dane wyciekły, kliknij tutaj”',ok:true},
+  {t:'Jeśli wyciekł PESEL: zastrzec go w mObywatelu',ok:true},
+  {t:'Wpisać swoje hasło na stronie z maila, która „sprawdzi, czy wyciekło”',ok:false,why:'Tak działa phishing po wycieku. Nie wpisuj hasła na stronach z linków w wiadomościach.'},
+  {t:'Nic nie robić, bo to tylko konto w grze',ok:false,why:'Wyciek z jednego serwisu to klucz do innych kont, jeśli hasło się powtarza.'},
+  {t:'Zapłacić firmie, która obiecuje „usunąć dane z internetu”',ok:false,why:'Wycieku nie da się cofnąć. Taka oferta to częste oszustwo.'}];
+function agentRun(picked){
+  // agentowi wystarczy jedna dziura: sprawdza wszystkie usługi po kolei
+  return AGENT_SERVICES.filter(x=>x.hole&&!picked.has(x.id));
+}
+function sideAgent(id){
+  let stage=1,wrong='',picked=new Set(),runMsg=null,plan=new Set(),planMsg='';
+  const box=h('div',{class:'stack'});
+  const draw=()=>{
+    if(stage===1) return replaceContent(box,
+      h('section',{class:'card'},h('span',{class:'eyebrow'},'Etap 1 · Log z SIEM Centrum'),
+        h('p',null,'Nocny atak prowadził nie człowiek, tylko agent AI Grincha. Spójrzcie na czas w logu:'),
+        h('pre',{class:'sql'},AGENT_LOG.map(([t,m])=>t+'  '+m).join('\n'))),
+      h('section',{class:'card stack',style:'gap:8px'},h('p',null,h('b',null,'Co w tym ataku jest najgroźniejsze?')),
+        AGENT_Q.map(x=>h('button',{class:'opt',onclick:()=>{ if(x.ok){stage=2;wrong='';} else wrong=x.why; draw(); }},x.t)),
+        wrong?h('div',{class:'msg err'},wrong):null));
+    if(stage===2){
+      const left=AGENT_PATCHES-picked.size;
+      return replaceContent(box,
+        h('div',{class:'msg good'},'Tak. Agent nie wymyśla nowych sztuczek. Robi znane rzeczy szybko, bez przerwy i bez zmęczenia.'),
+        h('section',{class:'card stack',style:'gap:8px'},h('span',{class:'eyebrow'},'Etap 2 · Zanim przyjdzie fala 3'),
+          h('p',null,'Agent wraca za chwilę. Macie czas na '+AGENT_PATCHES+' poprawki. Zaznaczcie usługi, które trzeba naprawić. Pozostałe są w porządku.'),
+          h('p',{class:'small',role:'status'},'Zostało poprawek: '+left),
+          AGENT_SERVICES.map(x=>h('button',{class:'opt','aria-pressed':String(picked.has(x.id)),disabled:!picked.has(x.id)&&left===0,onclick:()=>{
+              if(picked.has(x.id))picked.delete(x.id); else if(picked.size<AGENT_PATCHES)picked.add(x.id);
+              runMsg=null;draw();}},h('b',null,(picked.has(x.id)?'🔧 ':'')+x.name),' · '+x.d)),
+          runMsg?h('div',{class:'msg err'},runMsg):null,
+          h('button',{class:'btn',onclick:()=>{
+            const holes=agentRun(picked);
+            if(holes.length){runMsg='Fala 3: agent sprawdził wszystkie 10 usług i wszedł przez „'+holes[0].name+'”. Załataliście '+(3-holes.length)+' z 3 dziur, ale jemu wystarczy jedna. Znajdźcie ją i spróbujcie jeszcze raz.';return draw();}
+            stage=3;draw();
+          }},'Wypuść falę 3')));
+    }
+    if(stage===3) return replaceContent(box,
+      h('div',{class:'msg good'},'Fala 3 odbita: agent sprawdził 10 usług i nie znalazł wejścia. Naprawione: '+AGENT_SERVICES.filter(x=>x.hole).map(x=>x.fix).join(', ')+'.'),
+      h('section',{class:'card stack',style:'gap:8px'},h('span',{class:'eyebrow'},'Etap 3 · Wyciek'),
+        h('p',null,'Konta z magazynu już wyciekły. Jedna z elfek znalazła swój e-mail na liście. Zaznaczcie wszystko, co powinna zrobić, i nic więcej.'),
+        LEAK_PLAN.map((x,i)=>h('button',{class:'opt','aria-pressed':String(plan.has(i)),onclick:()=>{plan.has(i)?plan.delete(i):plan.add(i);planMsg='';draw();}},(plan.has(i)?'✓ ':'')+x.t)),
+        planMsg?h('div',{class:'msg err'},planMsg):null,
+        h('button',{class:'btn',onclick:()=>{
+          const bad=LEAK_PLAN.find((x,i)=>!x.ok&&plan.has(i));
+          if(bad){planMsg=bad.why;return draw();}
+          const miss=LEAK_PLAN.filter((x,i)=>x.ok&&!plan.has(i)).length;
+          if(miss){planMsg='Dobrze, ale brakuje jeszcze '+(miss===1?'1 kroku':miss+' kroków')+'.';return draw();}
+          stage=4;draw();
+        }},'Zatwierdź plan')));
+    const done=h('div');
+    replaceContent(box,
+      h('section',{class:'card'},h('h3',null,'Na serio: ARTEX'),
+        h('p',null,'Agent Grincha jest zmyślony, ale wzorowany na ARTEX. To otwarte narzędzie do testów bezpieczeństwa sterowane przez AI. W 2026 roku zaczęły go nadużywać grupy hakerów powiązane z państwami.'),
+        h('ul',{class:'tips'},
+          h('li',null,'Używa znanych narzędzi i znanych od lat luk: SQL injection, dziurawy upload plików, nieaktualne biblioteki.'),
+          h('li',null,'Działa w pętli: każde przejęte miejsce dopisuje do bazy wiedzy i planuje następny krok.'),
+          h('li',null,'Atakuje krótkimi falami i jest głośny, więc da się go wykryć. Reagować trzeba od razu, a nie za dwa dni.'),
+          h('li',null,'Nie obchodzi go, że załataliście 9 z 10 miejsc. Znajdzie to jedno.'))),
+      h('section',{class:'card'},h('h3',null,'Obrona'),h('ul',{class:'tips'},
+        h('li',null,'Aktualizacje i testy bezpieczeństwa wszystkiego, co wystawiacie do internetu.'),
+        h('li',null,'Monitoring, który alarmuje od razu, i ktoś, kto na alarm reaguje.'),
+        h('li',null,'Inne hasło w każdym serwisie i 2FA lub passkey: wyciek z jednego miejsca nie otwiera reszty.')),done));
+    finishSide(id,done);
+  };
+  sideShell(id,h('p',null,'GR1NCH-AI to fikcyjny agent AI, który sam szuka dziur w systemach elfów. Przeczytajcie log, załatajcie usługi przed kolejną falą i pomóżcie elfom po wycieku.'),
+    box,h('p',{class:'muted small'},'Symulacja: fikcyjny agent i fikcyjne dane. Niczego nie skanujemy ani nie atakujemy.'));
   draw();
 }
 
