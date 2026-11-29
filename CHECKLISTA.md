@@ -10,7 +10,7 @@ Tylko to, co trzeba zrobić przed wydarzeniem, w jego trakcie i po nim. Szczegó
 - [ ] W `#admin` → Ustawienia: nazwy **czterech** szkół, sale `Sala 1 | Sala 1 | Sala 2 | Sala 2`, wiadomość centrali.
 - [ ] Termin gry (`mainEndsAt`) z **datą i godziną** po turze **ostatniej** klasy; etap „Gra główna”.
 - [ ] Wydrukowane: plakaty z QR do gry, ulotki, dyplomy uczestnictwa (`plakaty/dyplom.pdf`) z zapasem i podpisane. Skarbiec działa bez podpowiedzi rozłożonych po sali.
-- [ ] Sprzęt stacji 4: Flipper Zero, karta koła NTAG215, etui, Android z Chrome i NFC (np. telefon prowadzącego), rekwizyty biurka; opcjonalnie laptop koła do BadUSB.
+- [ ] Sprzęt stacji 4: Flipper Zero, jedna karta koła NTAG215, Android z Chrome i NFC (np. telefon prowadzącego); opcjonalnie laptop koła do BadUSB.
 - [ ] Karta koła zapisana w `#drzwi` na telefonie, który będzie czytnikiem; próba oryginału i kopii z Flippera.
 
 ## Próba generalna (dzień wcześniej lub rano)

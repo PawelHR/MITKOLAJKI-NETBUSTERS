@@ -421,3 +421,11 @@ test('analiza incydentu (malware): 5 przypadków, 10 odpowiedzi, zaliczenie od 8
   for(const c of f.run('MALWARE.map(c=>[c.types.find(t=>t!==c.type),c.acts.find(t=>t!==c.act)])')){await f.click(c[0]);await f.click(c[1]);await f.click(f.app.textContent.includes('Pokaż wynik')?'Pokaż wynik':'Następny przypadek');}
   assert.match(f.app.textContent,/Potrzeba co najmniej 8/);assert.equal(f.context.saved.length,0);
 });
+test('stacja 4: zadanie wprost (jedna karta, bez etui), po fladze objaśnienie kart zamiast fabuły i porad',()=>{
+  const h=harness();h.run('S.config={phase:"main",mainEndsAt:{toMillis:()=>Date.now()+60000}};S.team={unlocked:{},name:"X",id:"ABCD"};renderStation(STATIONS[3])');
+  assert.match(h.app.textContent,/Skopiujcie kartę elfa/);assert.ok(!/etui|grafik|Ustalcie, czyja/i.test(h.app.textContent));h.clean();
+  h.run('S.team.unlocked={s4:true};renderStation(STATIONS[3])');
+  for(const t of ['Fragment klucza odzyskany','Dlaczego kopia zadziałała','wyzwanie','MIFARE Classic','UID to numer, a nie dowód tożsamości'])assert.ok(h.app.textContent.includes(t),t);
+  assert.ok(!h.app.textContent.includes('Jak się bronić'));assert.ok(!h.app.textContent.includes(h.run('STATIONS[3].story')));h.clean();
+  h.run('S.team.unlocked={s1:true};renderStation(STATIONS[0])');assert.ok(h.app.textContent.includes('Jak się bronić'),'inne laby bez zmian');
+});

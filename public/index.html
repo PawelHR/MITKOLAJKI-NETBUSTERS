@@ -247,10 +247,10 @@ const STATIONS = [
     intro:'Rozpocznijcie śledztwo, zbadajcie skrzynkę księgowej, portal i logi. W czwartym zadaniu przeszukajcie North Pole SIEM na komputerze stacji i wpiszcie PIN zgłoszonego incydentu. Potem osobno ułóżcie reakcję. Dopiero wtedy dostaniecie flagę labu.',
     story:"Mail przyszedł z podrobionym adresem do odpowiedzi, portal pokazywał cudze listy po zmianie numeru w adresie, a w logach widać, że Grinch zgadywał hasło admina przez 7 minut. Trzeci fragment klucza odzyskany.",
     tips:["Zanim klikniecie, sprawdźcie, kto naprawdę pisze i dokąd prowadzi link.","„Pilne!” i „do 17:00” to presja, która ma wyłączyć myślenie. Prośbę o pieniądze potwierdzajcie telefonicznie.","Jeśli po zmianie numeru w adresie widać cudze dane, to błąd strony. Zgłoście go, nie wykorzystujcie.","Setki nieudanych logowań z jednego adresu to atak. Dlatego konta blokują się po kilku próbach, a hasło admina musi być długie."] },
-  { id:"s4", nr:4, name:"Biuro Grincha", topic:"Bezpieczeństwo fizyczne i Flipper Zero", frag:"RENIFER",
-    intro:'Ustalcie, czyja demonstracyjna karta otwiera warsztat. Pod nadzorem skopiujcie kartę koła i sprawdźcie czytnik UID. Po przyznaniu dostępu czytnik pokaże flagę do wpisania tutaj. Nie używamy prywatnych kart uczniów.',
-    story:"Grinch nie musiał niczego łamać. Grafik dyżurów zdradził, czyja karta otwiera warsztat, a kartę elfa dało się skopiować w kilka sekund, gdy wyjął ją z etui. Ostatni fragment klucza jest wasz.",
-    tips:["Karteczka z hasłem przy monitorze przekreśla nawet najlepsze hasło.","Grafiki, identyfikatory i plany budynku na widoku mówią obcym, kogo i gdzie szukać.","Karty dostępu to klucze. Część z nich da się odczytać z bliska i skopiować w kilka sekund. Trzymajcie je w etui ekranującym.","Nie podłączajcie znalezionych pendrive'ów."] }
+  { id:"s4", nr:4, name:"Biuro Grincha", topic:"Kopiowanie kart NFC i Flipper Zero", frag:"RENIFER",
+    intro:'Skopiujcie kartę elfa i otwórzcie nią drzwi. Prowadzący pomoże: Flipper Zero → NFC → Read → Save → Emulate. Przyłóżcie Flippera z kopią do czytnika. Po „DOSTĘP PRZYZNANY” czytnik pokaże flagę do wpisania tutaj. Używamy tylko karty koła, nigdy prywatnych kart.',
+    story:"Kopia karty elfa otworzyła drzwi, bo czytnik sprawdzał tylko jej numer. Ostatni fragment klucza jest wasz.",
+    tips:["Karty, które czytnik rozpoznaje tylko po numerze UID, da się skopiować w kilka sekund.","Bezpieczne karty potwierdzają tożsamość kryptograficznie, a czytnik musi to sprawdzać."] },
 ];
 const SIDE = [
   { id:"p1", name:"Prezent czy pułapka?", max:30, short:"Oceńcie 8 wiadomości. Trzeba trafić co najmniej 6." },
@@ -904,11 +904,42 @@ function renderStation(s){
       h('p',{class:'muted small'},active?'Nie trzeba czekać na prowadzącego. Zaliczenie potwierdza serwer.':'Flagi można zapisywać w etapie Gra główna przed końcem czasu. Etap i deadline ustawia organizator.')));
   } else {
     nodes.push(h("div",{class:"msg good"},"Fragment klucza odzyskany: ", h("b",{class:"mono"}, s.frag), " · +" + STATION_PTS + " pkt"));
-    nodes.push(h("p",null,s.story));
-    nodes.push(h("section",{class:"card"}, h("h3",null,"Jak się bronić"), h("ul",{class:"tips"}, s.tips.map(t=>h("li",null,t)))));
+    if (s.id === 's4') nodes.push(cardsExplained());
+    else {
+      nodes.push(h("p",null,s.story));
+      nodes.push(h("section",{class:"card"}, h("h3",null,"Jak się bronić"), h("ul",{class:"tips"}, s.tips.map(t=>h("li",null,t)))));
+    }
     if (s.hasTask) nodes.push(h("button",{class:"btn ghost",onclick:()=>{view={type:"s3hub"};render();}},"Wróć do śledztwa"));
   }
   put(...nodes);
+}
+
+/* Stacja 4 po zaliczeniu: dlaczego tę kartę dało się skopiować, a nowoczesnej nie. */
+function cardsExplained(){
+  const row=(a,b,c)=>h('tr',null,h('td',null,a),h('td',null,b),h('td',null,c));
+  return [
+    h('section',{class:'card'},h('h3',null,'Dlaczego kopia zadziałała?'),
+      h('p',null,'Karta elfa wysyła czytnikowi tylko swój numer seryjny, czyli UID. To nie jest tajemnica: każdy czytnik, także Flipper, odczyta go z kilku centymetrów.'),
+      h('p',null,'Czytnik w drzwiach sprawdzał wyłącznie ten numer. Kopia z tym samym UID wygląda dla niego dokładnie tak samo jak oryginał.')),
+    h('section',{class:'card'},h('h3',null,'Nowoczesna karta: wyzwanie i odpowiedź'),
+      h('ol',{class:'tips'},
+        h('li',null,'Czytnik wysyła karcie losową liczbę, za każdym razem inną (wyzwanie).'),
+        h('li',null,'Karta oblicza odpowiedź tajnym kluczem zapisanym w chipie.'),
+        h('li',null,'Czytnik sprawdza odpowiedź. Klucz nigdy nie opuszcza karty.')),
+      h('p',null,'Flipper odczyta UID takiej karty, ale bez klucza nie poda poprawnej odpowiedzi. Nagranie starej odpowiedzi też nic nie da, bo następne wyzwanie będzie inne. Tak działają np. karty MIFARE DESFire EV2/EV3 i karty w portfelu telefonu.')),
+    h('section',{class:'card'},h('h3',null,'Porównanie'),
+      h('div',{class:'tablewrap'},h('table',null,
+        h('thead',null,h('tr',null,h('th',null,''),h('th',null,'Karta elfa (UID)'),h('th',null,'Nowoczesna karta'))),
+        h('tbody',null,
+          row('Co sprawdza czytnik','sam numer UID','odpowiedź obliczoną tajnym kluczem'),
+          row('Czy jest tajemnica','nie, numer jest jawny','tak, klucz zamknięty w chipie'),
+          row('Kopia Flipperem','otwiera drzwi','nie przejdzie'))))),
+    h('section',{class:'card'},h('h3',null,'Uwaga na pułapki'),h('ul',{class:'tips'},
+      h('li',null,'„Szyfrowana” nie znaczy „bezpieczna”. Starsze karty MIFARE Classic mają złamane szyfrowanie i ich klucze często da się odzyskać.'),
+      h('li',null,'Nowoczesna karta nic nie da, jeśli czytnik jest źle ustawiony i sprawdza tylko UID. Wtedy zwykła kopia znowu otwiera drzwi. Liczy się karta i czytnik razem.'),
+      h('li',null,'Karta płatnicza przy każdej płatności tworzy jednorazowy kod. Dane odczytane z jej powierzchni nie wystarczą, żeby zapłacić.'))),
+    h('div',{class:'msg'},h('b',null,'Wniosek: '),'UID to numer, a nie dowód tożsamości. Bezpieczny dostęp wymaga kryptografii w karcie i czytnika, który naprawdę ją sprawdza.')
+  ];
 }
 
 /* AES-GCM to tylko rekwizyt symulatora. Publiczne rozwiązanie daje publiczny

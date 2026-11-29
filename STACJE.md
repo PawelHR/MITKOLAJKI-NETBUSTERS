@@ -19,7 +19,7 @@ Blok w jednej sali trwa ok. 20 minut i obejmuje dwie stacje:
 | Minuty bloku | Sala 1 (stacje 1 i 2) | Sala 2 (stacje 3 i 4) |
 |---|---|---|
 | 0–1 | Jedno zdanie fabuły i zasady | Jedno zdanie fabuły i zasady |
-| 1–10 | Stacja 1: prowadzący pokazuje poziom 1 na jednym komputerze, drużyny robią poziomy 2–3 same | Stacja 4 jako wspólny pokaz: biurko Grincha (2 min), kopia karty Flipperem, każda drużyna przykłada kopię do czytnika i dostaje flagę |
+| 1–10 | Stacja 1: prowadzący pokazuje poziom 1 na jednym komputerze, drużyny robią poziomy 2–3 same | Stacja 4 jako wspólny pokaz: kopia karty elfa Flipperem z pomocą prowadzącego, każda drużyna przykłada kopię do czytnika i dostaje flagę |
 | 10–19 | Stacja 2: skarbiec, porównywanie ustawień i kolejne próby w symulatorze | Stacja 3: mail, portal, logi, SIEM i reakcja; równolegle na urządzeniach lub kolejno na komputerze z pomocą |
 | 19–20 | Sprawdzenie flag, jeden wniosek obronny | Sprawdzenie flag, jeden wniosek obronny |
 
@@ -102,13 +102,13 @@ Przed reakcją nie pojawia się flaga. Po potwierdzeniu czterech zadań i reakcj
 **Plan B:** komputer drużyny nie działa → drużyna siada przy innym komputerze w Sali 2 albo prowadzący otwiera `/#siem` na swoim laptopie lub telefonie i prowadzi drużynę przez zapytania. SIEM po wczytaniu działa bez sieci (dane są w stronie). **Offline:** wcześniej wczytane treści lub wydruki. Zaliczenie flagą dopiero online; po upływie terminu prowadzący może użyć uzasadnionego trybu awaryjnego.
 **Reset:** postęp pozostaje przy drużynie. Na wspólnym komputerze zakończ sesję przed przekazaniem stanowiska; nowa sesja nie dziedziczy SOC. Na własnym urządzeniu nie czyść danych przeglądarki ucznia — zmieni to anonimowe konto.
 
-## 4 · Biuro Grincha — karta UID i fizyczny dostęp
+## 4 · Biuro Grincha — kopiowanie karty NFC
 
-**Pokaz w Sali 2, 2 osoby:** przy turze 45-minutowej stacja 4 jest **wspólnym pokazem dla całej grupy (ok. 9 minut)**, a nie zadaniem każdej drużyny osobno. Prowadzący krótko omawia biurko Grincha; pomocnik jako elf Bartek pokazuje kartę i kopiuje ją Flipperem; potem każda drużyna przykłada kopię do czytnika i dostaje flagę. Polecany jest **wariant uproszczony** z czytnikiem na telefonie prowadzącego. BadUSB tylko, jeśli zostanie czas.
+**Pokaz w Sali 2, 2 osoby:** przy turze 45-minutowej stacja 4 jest **wspólnym pokazem dla całej grupy (ok. 9 minut)**, a nie zadaniem każdej drużyny osobno. Uczniowie od razu wiedzą, co robić: skopiować jedyną kartę elfa i otworzyć nią drzwi. Prowadzący pomaga przy Flipperze, potem każda drużyna przykłada kopię do czytnika i dostaje flagę. Nie ma szukania właściciela karty ani etui. Polecany jest **wariant uproszczony** z czytnikiem na telefonie prowadzącego. BadUSB tylko, jeśli zostanie czas.
 
-**Sprzęt:** Flipper Zero, własny tag/karta NDEF NTAG215 z tekstem „Karta elfa nr 77”, etui ekranujące i smycz, telefon Android Chrome NFC z ładowarką (może to być telefon prowadzącego — zob. wariant uproszczony niżej), taśma/karton na drzwi, rekwizyty biurka. Do pokazu BadUSB: własny laptop Windows i `stacja4-badusb/operacja-biegun.txt` w Flipperze.
+**Sprzęt:** Flipper Zero, jedna karta koła NDEF NTAG215 z tekstem „Karta elfa”, telefon Android Chrome NFC z ładowarką (może to być telefon prowadzącego — zob. wariant uproszczony niżej), taśma/karton na drzwi. Do pokazu BadUSB: własny laptop Windows i `stacja4-badusb/operacja-biegun.txt` w Flipperze.
 
-**Ważna granica pokazu:** demonstrujemy proste czytniki podejmujące decyzję na podstawie UID. Nie wszystkie karty NFC można tak skopiować; nowoczesne systemy z kryptograficznym uwierzytelnieniem są inne. Web NFC i emulację trzeba sprawdzić na docelowym zestawie sprzętu.
+**Ważna granica pokazu:** demonstrujemy proste czytniki podejmujące decyzję na podstawie UID. Nie wszystkie karty NFC można tak skopiować; nowoczesne systemy z kryptograficznym uwierzytelnieniem są inne. Po wpisaniu flagi terminal drużyny zamiast fabuły pokazuje objaśnienie: dlaczego kopia zadziałała (jawny UID), jak działa wyzwanie i odpowiedź w nowoczesnej karcie (np. MIFARE DESFire EV2/EV3, karta w telefonie), tabelę porównania i pułapki (złamane MIFARE Classic, czytnik sprawdzający tylko UID, jednorazowy kod karty płatniczej). Web NFC i emulację trzeba sprawdzić na docelowym zestawie sprzętu.
 
 ### Konfiguracja przed grupą
 
@@ -120,11 +120,10 @@ Przed reakcją nie pojawia się flaga. Po potwierdzeniu czterech zadań i reakcj
 
 ### Przebieg
 
-- **0–1:** Grinch nie wyważył drzwi, tylko zdobył prosty identyfikator.
-- **1–3:** wspólny audyt biurka: hasło na karteczce, odblokowany laptop, grafik „klucz ma Bartek, karta 77”, znaleziony pendrive, fikcyjne dane w koszu, hasło Wi-Fi na tablicy, odblokowany telefon, plan nieczynnych kamer. Niczego nie podłączamy.
-- **3–6:** pomocnik pokazuje kartę w etui i bez etui. Pod nadzorem: Flipper NFC → Read → Save → Emulate. **Nigdy nie proponujemy próby prywatnymi kartami uczniów**, nawet bez kopiowania.
-- **6–8:** każda drużyna przykłada kopię do czytnika i wpisuje flagę w labie 4.
-- **8–9:** wnioski: minimum danych na widoku, blokada ekranu, nieznane USB to ryzyko, UID to nie kryptograficzny dowód tożsamości. BadUSB tylko przy zapasie czasu, poza podstawowym pokazem, na własnym laptopie prowadzącego.
+- **0–1:** zadanie wprost: „Skopiujcie kartę elfa i otwórzcie nią drzwi”. Jest tylko jedna karta, bez etui.
+- **1–4:** prowadzący pokazuje i pomaga: Flipper NFC → Read → Save → Emulate. **Nigdy nie proponujemy próby prywatnymi kartami uczniów**, nawet bez kopiowania.
+- **4–7:** każda drużyna przykłada Flippera z kopią do czytnika, dostaje flagę i wpisuje ją w labie 4.
+- **7–9:** wspólnie czytają objaśnienie, które terminal pokazuje po zaliczeniu: UID to jawny numer, a nowoczesna karta odpowiada na wyzwanie tajnym kluczem. BadUSB tylko przy zapasie czasu, na własnym laptopie prowadzącego.
 
 **Plan B:** emulacja nie działa → pokaż zapisany odczyt i użyj oryginału karty koła. Czytnik nie działa → prowadzący obserwuje zadanie i zalicza awaryjnie z przyczyną. BadUSB nie działa → przeczytaj nieszkodliwy skrypt z rzutnika.
 Po grupie usuń kopie **własnej karty koła** z Flippera, zresetuj pokaz i zabierz rekwizyty z prawdziwych obszarów biura. Żadnych prywatnych kart ani urządzeń uczniów.
@@ -140,7 +139,7 @@ Ten sam przebieg i te same wnioski, mniej sprzętu i mniej rzeczy, które mogą 
 - Zaleta: sesja organizatora nie zostaje na urządzeniu bez nadzoru. Miejsce anteny NFC (zwykle środek tylnej ścianki) warto oznaczyć naklejką.
 
 **Bez Androida albo gdy Web NFC zawodzi.**
-- Czytnikiem może być drugi Flipper (NFC → Read) albo dowolny telefon z aplikacją do odczytu NFC. Pokazuje UID kopii, a prowadzący porównuje go z UID karty 77 wydrukowanym na grafiku dyżurów.
+- Czytnikiem może być drugi Flipper (NFC → Read) albo dowolny telefon z aplikacją do odczytu NFC. Pokazuje UID kopii, a prowadzący porównuje go z UID karty elfa zapisanym na kartce.
 - Zgodny UID = „drzwi otwarte”. Prowadzący pokazuje wtedy flagę labu 4 z kartki (to jawny rekwizyt, jak flagi na stronach stacji).
 
 **BadUSB — jak to działa i jak uprościć.**
@@ -189,7 +188,7 @@ Cztery stacje wystarczą, zadania poboczne są dodatkiem. Na koniec tury każdej
 | 1 | Komputery w Sali 1 (ok. 15) z przeglądarką |
 | 2 | Te same komputery w Sali 1 z symulatorem skarbca; bez podpowiedzi po sali |
 | 3 | Terminale na telefonach lub komputerach, komputery w Sali 2 (ok. 15) z `/#siem`, wydruki awaryjne |
-| 4 | Flipper, własny NTAG215 NDEF, etui/smycz, czapka elfa, Android NFC + ładowarka, laptop Windows, bezpieczny skrypt BadUSB, rekwizyty biurka |
+| 4 | Flipper, jedna karta koła NTAG215 NDEF, Android NFC + ładowarka, opcjonalnie laptop Windows z bezpiecznym skryptem BadUSB |
 | Pokazy dodatkowe | Flipper + własny pilot 433 MHz z odbiornikiem (opcjonalnie pilot rolling code), przezroczyste kłódki treningowe, tanie kłódki koła, napinacze i wytrychy |
 | Wspólne | 4–5 prowadzących (Sala 1: 2, Sala 2: 2–3) + koordynator, telewizor lub projektor z `/#ekran`, dyplomy uczestnictwa, przedłużacze, dostęp do internetu, plakaty, plan sal, zegar; konta organizatorów tylko na nadzorowanych urządzeniach |
 
