@@ -10,6 +10,7 @@ class Element {
   get disabled(){return 'disabled' in this.attrs;}
   set disabled(value){if(value)this.attrs.disabled='';else delete this.attrs.disabled;}
   get textContent(){return this.children.map(c=>c.textContent).join('');}
+  get childNodes(){return this.children;}
   set textContent(t){this.replaceChildren(t);}
   append(...nodes){for(const n of nodes)this.children.push(n?.nodeType?n:{nodeType:3,textContent:String(n)});}
   prepend(...nodes){const old=this.children;this.children=[];this.append(...nodes,...old);}
@@ -293,6 +294,54 @@ test('gra: ramka ufa tylko roli od rodzica; reset żąda wyłącznie rola=elf',(
   fromParent({type:'biegun-game-role',role:'admin'});assert.equal(h.run('client.read()'),'admin');
   h.run('client.reset()');assert.equal(h.run('client.read()'),'elf');
   assert.deepEqual(JSON.parse(JSON.stringify(messages)),[{data:{type:'biegun-game-reset-role'},target:'*'}]);
+});
+function platformGame(){
+  const h=harness();let next=null,clock=0;const painted=[];
+  h.context.window.removeEventListener=()=>{};
+  const create=h.context.document.createElement;
+  h.context.document.createElement=tag=>{
+    const el=create(tag);
+    if(tag==='canvas'){el.focus=()=>{};el.getContext=()=>({createLinearGradient:()=>({addColorStop(){}}),fillRect(){},fillText(text){painted.push(text);}});}
+    return el;
+  };
+  h.context.document.addEventListener=()=>{};h.context.document.hidden=false;
+  h.context.performance={now:()=>clock};h.context.requestAnimationFrame=callback=>{next=callback;return 1;};h.context.cancelAnimationFrame=()=>{next=null;};h.context.roleClient={read:()=> 'elf',reset(){}};
+  // Jedyny dodatek testowy to odczyt pozycji; fizyka i pętla pochodzą z prawdziwej gry.
+  const source=h.run('renderVulnerableGame.toString()').replace('const cv =','globalThis.gameProbe=()=>({x:p.x,y:p.y,vy:p.vy,cur,deaths,on:p.on});const cv =');
+  h.run('('+source+')()');
+  const tick=(count=1)=>{for(let i=0;i<count;i++){const callback=next;next=null;clock+=16;assert.ok(callback);callback();}};
+  const key=(name,down=true)=>h.run((down?'gameKeyDown':'gameKeyUp')+'({key:'+JSON.stringify(name)+',preventDefault(){}})');
+  return {...h,tick,key,painted,probe:()=>h.run('gameProbe()')};
+}
+for(const strength of [9,18,100])test('gra: skok '+strength+' pozostaje na planszy; pierwsza przepaść wymaga zmiany siły',()=>{
+  const h=platformGame();h.run('window.gra.silaSkoku='+strength);h.key('ArrowRight');h.tick(88);assert.equal(h.probe().x,382);
+  h.key(' ');h.tick();h.key(' ',false);let minY=h.probe().y;
+  for(let i=0;i<145;i++){h.tick();minY=Math.min(minY,h.probe().y);}
+  assert.ok(minY>=8,'postaci nie ma ponad sufitem');
+  if(strength===9){assert.equal(h.probe().cur,0);assert.ok(h.probe().deaths>0);}
+  else{assert.equal(h.probe().cur,1,'da się przejść do poziomu 2');assert.equal(h.probe().deaths,0);}
+  assert.ok(!h.painted.some(text=>/przepaść.*px/.test(text)));h.run('stopGame()');
+});
+test('gra: sufit działa także po zmianie grawitacji podczas lotu',()=>{
+  const h=platformGame();h.run('window.gra.silaSkoku=100');h.key(' ');h.tick();h.key(' ',false);h.tick(10);h.run('window.gra.grawitacja=0.05');
+  for(let i=0;i<100;i++){h.tick();assert.ok(h.probe().y>=8);}h.run('stopGame()');
+});
+test('gra: skok 18 nie wymaga odbicia z dokładnością do jednej klatki na krawędzi',()=>{
+  const h=platformGame();h.run('window.gra.silaSkoku=18');h.key('ArrowRight');h.tick(80);assert.equal(h.probe().x,350);
+  h.key(' ');h.tick();h.key(' ',false);h.tick(140);assert.equal(h.probe().cur,1);assert.equal(h.probe().deaths,0);h.run('stopGame()');
+});
+test('gra: instrukcja pokazuje listę top → about:srcdoc, podpowiedź zaleca 18',async()=>{
+  const h=platformGame();assert.match(h.app.textContent,/Pierwszy raz w DevTools/);assert.match(h.app.textContent,/gra is not defined/);
+  for(let i=0;i<3;i++)await h.click('Podpowiedź');assert.match(h.app.textContent,/gra\.silaSkoku = 18/);assert.ok(!h.app.textContent.includes('gra.silaSkoku = 25'));h.run('stopGame()');
+});
+test('skarbiec: kolejne porażki nie odsyłają do kalendarza, zdjęcia ani karteczek w sali',async t=>{
+  const h=harness();h.run('Object.assign(VS,{type:"sha1",dict:"reindeer",mask:"d2",kase:"upper"});renderVault()');t.after(()=>h.run('clearInterval(vaultTimer)'));
+  for(let i=0;i<5;i++)await h.click('Uruchom atak');
+  assert.equal(h.run('VS.fails'),5);assert.ok(h.app.textContent.includes('Wskazówka po kilku próbach'));
+  assert.ok(!/rozejrzyjcie|kalendarz|karteczk|zdjęcie na ścianie/i.test(h.app.textContent));
+});
+test('zadanie ARTEX ma krótką nazwę Agent Grincha, bez 9 z 10',()=>{
+  const h=harness();assert.equal(h.run('SIDE.find(s=>s.id==="p11").name'),'Agent Grincha');
 });
 test('przepełnienie sań: pamięć jak po strcpy — terminator, admin, cel, wyjście poza strukturę',()=>{
   const h=harness(),m=x=>h.run('sleighMemory('+JSON.stringify(x)+')');

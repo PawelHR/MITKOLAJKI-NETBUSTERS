@@ -20,7 +20,7 @@ Blok w jednej sali trwa ok. 20 minut i obejmuje dwie stacje:
 |---|---|---|
 | 0–1 | Jedno zdanie fabuły i zasady | Jedno zdanie fabuły i zasady |
 | 1–10 | Stacja 1: prowadzący pokazuje poziom 1 na jednym komputerze, drużyny robią poziomy 2–3 same | Stacja 4 jako wspólny pokaz: biurko Grincha (2 min), kopia karty Flipperem, każda drużyna przykłada kopię do czytnika i dostaje flagę |
-| 10–19 | Stacja 2: skarbiec, wskazówki od razu widoczne na ścianie | Stacja 3: mail, portal, logi, SIEM i reakcja; równolegle na urządzeniach lub kolejno na komputerze z pomocą |
+| 10–19 | Stacja 2: skarbiec, porównywanie ustawień i kolejne próby w symulatorze | Stacja 3: mail, portal, logi, SIEM i reakcja; równolegle na urządzeniach lub kolejno na komputerze z pomocą |
 | 19–20 | Sprawdzenie flag, jeden wniosek obronny | Sprawdzenie flag, jeden wniosek obronny |
 
 Jeśli czas się kończy: flagę można wpisać później na własnym terminalu (termin obejmuje ostatnią klasę), a dodatki skarbca i zadania poboczne są dla chętnych po turze. Na wspólnym komputerze wpisz flagi przed zakończeniem sesji.
@@ -32,7 +32,7 @@ Jeśli czas się kończy: flagę można wpisać później na własnym terminalu 
 **Sprzęt:** komputery w Sali 1 (Chrome/Edge/Firefox), jeden lub dwa na drużynę. Bez sprzętu sieciowego.
 Otwórz `/#gra`. Trzy poziomy pozostają takie same:
 
-1. **Siła skoku:** przepaść za szeroka. F12 → Console → wybierz kontekst ramki `about:srcdoc` → `gra.silaSkoku = 25`.
+1. **Siła skoku:** przepaść za szeroka. F12 (czasem Fn + F12) → Console / Konsola → na górnym pasku rozwiń listę **top** i wybierz **about:srcdoc** → `gra.silaSkoku = 18`. Skok blisko krawędzi, ze strzałką w prawo. W grze jest rozwijana instrukcja pierwszego uruchomienia DevTools, także z wyjaśnieniem błędu `gra is not defined`. Wysokość skoku jest ograniczona do planszy; także wartość 100 nie wyrzuca postaci ponad sufit.
 2. **Klucze:** brama wymaga trzech, na mapie jest jeden. W tej samej konsoli `gra.klucze = 3`.
 3. **Rola — bez konsoli:** meta tylko dla admina. F12 → **Application (Aplikacja) → Local Storage → adres strony gry** (na produkcji `https://operacja-biegun.web.app`, nie `about:srcdoc`). Znajdź klucz **`rola`**, dwukrotnie kliknij wartość **`elf`**, zmień na **`admin`** i zatwierdź Enterem. Wróć do gry i dojdź do flagi. Zmiana działa na żywo, bez odświeżania i utraty poziomu. Jeśli tabelka nie odświeżyła się po otwarciu gry, odśwież sam widok Local Storage w DevTools, nie stronę gry.
 
@@ -48,18 +48,18 @@ Trzy poziomy podpowiedzi na każdym etapie: **trop → narzędzie → dokładna 
 
 ## 2 · Złam skarbiec — symulator haseł
 
-**Sprzęt:** te same komputery w Sali 1 z `/#skarbiec`, kalendarz z 6 grudnia, zdjęcie renifera z podpisem „RENIFER”, wydruk skrótu z symulatora, karteczka „imię + dzień, WIELKIMI”.
+**Sprzęt:** te same komputery w Sali 1 z `/#skarbiec`. Bez kalendarza, zdjęcia i karteczek z odpowiedzią po sali. Wszystkie opcje i hash są w symulatorze.
 
-**Przebieg (9 min):** 0–1 fabuła i hash; 1–5 widoczne ślady i dobór opcji; 5–7 otwarcie skarbca i flaga labu 2; 7–9 wniosek o mocnym haśle i soli. Pełny pokaz soli i projekt zabezpieczeń tylko dla najszybszych lub po turze.
+**Przebieg (9 min):** 0–1 fabuła i hash; 1–5 samodzielny dobór opcji, porównywanie wyników i kolejne próby; 5–7 otwarcie skarbca i flaga labu 2; 7–9 wniosek o mocnym haśle i soli. Pełny pokaz soli i projekt zabezpieczeń tylko dla najszybszych lub po turze.
 
-| Ustawienie | Odpowiedź w tej symulacji | Trop |
+| Ustawienie | Odpowiedź w tej symulacji | Notatka dla prowadzącego (nie wywieszamy) |
 |---|---|---|
 | Hash | MD5 | 32 znaki hex; długość nie przesądza (np. NTLM też ma 32) |
-| Słownik | Imiona reniferów | Podpis pod zdjęciem |
-| Maska | Słowo + 2 cyfry | Dzień w kalendarzu |
-| Litery | WIELKIE | Karteczka |
+| Słownik | Imiona reniferów | Zimowa fabuła; wybór słownika w symulatorze |
+| Maska | Słowo + 2 cyfry | Sprawdzenie wariantów słowa z cyframi |
+| Litery | WIELKIE | Porównanie trzech wariantów wielkości liter |
 
-Po błędnych próbach pojawiają się podpowiedzi. Animacja trwa kilka sekund, ale nie jest prawdziwym crackingiem. Odzyskane hasło jest flagą labu 2 — drużyna wpisuje je sama w terminalu.
+Po błędach symulator pokazuje wynik próby; po czterech nieudanych podejściach wskazuje kategorię ustawienia do sprawdzenia, bez odsyłania do rekwizytów w sali. Animacja trwa kilka sekund, ale nie jest prawdziwym crackingiem. Odzyskane hasło jest flagą labu 2 — drużyna wpisuje je sama w terminalu.
 AES-GCM w kodzie nie ukrywa odpowiedzi skutecznie, bo materiał klucza pochodzi z publicznych opcji. To świadomy prosty tryb gry, a nie zabezpieczenie przed kopiowaniem flag.
 
 **Opcjonalnie po otwarciu skarbca (bez punktów, dodatkowe ok. 4 min poza podstawowym planem):**
@@ -167,9 +167,9 @@ Fajne uzupełnienie w Sali 2 dla drużyn czekających na kącik stacji 4, przy `
 
 ## Zadania w drodze i zakończenie
 
-Zadania poboczne są opcjonalne, bez wpływu na ranking: Prezent czy pułapka, Hasło do sań, Szyfr elfów, Elf-bot (z drugim etapem o bezpieczeństwie agenta AI), SQL injection i **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu) oraz **Agent Grincha: 9 z 10**. Łącznie 7 zadań i 190 pkt edukacyjnych.
+Zadania poboczne są opcjonalne, bez wpływu na ranking: Prezent czy pułapka, Hasło do sań, Szyfr elfów, Elf-bot (z drugim etapem o bezpieczeństwie agenta AI), SQL injection i **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu) oraz **Agent Grincha**. Łącznie 7 zadań i 190 pkt edukacyjnych.
 
-**Agent Grincha: 9 z 10** (ok. 4 min) jest wzorowany na prawdziwym narzędziu ARTEX (2026). To otwarte narzędzie do testów bezpieczeństwa sterowane przez AI, nadużywane przez grupy powiązane z państwami. Agent w grze jest fikcyjny. Drużyna przechodzi 3 etapy:
+**Agent Grincha** (ok. 4 min) jest wzorowany na prawdziwym narzędziu ARTEX (2026). To otwarte narzędzie do testów bezpieczeństwa sterowane przez AI, nadużywane przez grupy powiązane z państwami. Agent w grze jest fikcyjny. Drużyna przechodzi 3 etapy:
 1. Czyta log ataku i rozpoznaje, co jest najgroźniejsze. Nie nowa technika, tylko tempo i praca w pętli.
 2. Ma 4 poprawki na 10 usług elfów. Musi znaleźć 3 dziury: starą bibliotekę, upload dowolnych plików i konto testowe. Jeśli zostawi choć jedną, agent wchodzi właśnie przez nią.
 3. Układa plan po wycieku kont: zmiana powtórzonych haseł, 2FA lub passkey, czujność na phishing „Twoje dane wyciekły” i zastrzeżenie PESEL. Bez pułapek, takich jak wpisywanie hasła na stronie „sprawdzającej wyciek” albo płacenie za „usunięcie danych”.
@@ -183,7 +183,7 @@ Cztery stacje wystarczą, zadania poboczne są dodatkiem. Na koniec tury każdej
 | Stacja | Wyposażenie |
 |---|---|
 | 1 | Komputery w Sali 1 (ok. 15) z przeglądarką |
-| 2 | Te same komputery w Sali 1, kalendarz, zdjęcie, wydruk hasha, wskazówki |
+| 2 | Te same komputery w Sali 1 z symulatorem skarbca; bez podpowiedzi po sali |
 | 3 | Terminale na telefonach lub komputerach, komputery w Sali 2 (ok. 15) z `/#siem`, wydruki awaryjne |
 | 4 | Flipper, własny NTAG215 NDEF, etui/smycz, czapka elfa, Android NFC + ładowarka, laptop Windows, bezpieczny skrypt BadUSB, rekwizyty biurka |
 | Pokazy dodatkowe | Flipper + własny pilot 433 MHz z odbiornikiem (opcjonalnie pilot rolling code), przezroczyste kłódki treningowe, tanie kłódki koła, napinacze i wytrychy |

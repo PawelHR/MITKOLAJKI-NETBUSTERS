@@ -250,7 +250,7 @@ const SIDE = [
   { id:"p6", name:"Zhakuj elfa-bota", max:30, short:"Bot pilnuje tajnego słowa. Namówcie go, żeby je zdradził." },
   { id:"p7", name:"Dziurawy panel elfów", max:30, short:"Zaloguj się do panelu bez hasła. Zobaczycie, czym jest SQL injection." },
   { id:"p10", name:"Przepełnienie sań", max:30, short:"Za długie imię kierowcy nadpisuje pamięć sań. Przejmijcie kurs — buffer overflow." },
-  { id:"p11", name:"Agent Grincha: 9 z 10", max:30, short:"Agent AI w stylu ARTEX szuka jednej dziury i wykrada konta. Załatajcie wszystko i ratujcie elfy po wycieku." },
+  { id:"p11", name:"Agent Grincha", max:30, short:"Agent AI w stylu ARTEX szuka jednej dziury i wykrada konta. Załatajcie wszystko i ratujcie elfy po wycieku." },
 ];
 const visibleSide = () => SIDE.filter(s=>!s.hidden); // ukryte misje nie trafiają do listy ani liczników
 const TEAM_MAX = 4; // ten sam limit sprawdzają reguły Firestore (memberCount)
@@ -1534,7 +1534,7 @@ function sideOverflow(id){
   draw();
 }
 
-/* zadanie poboczne p11: "Agent Grincha: 9 z 10" — na wzór prawdziwego ARTEX (2026).
+/* zadanie poboczne p11: "Agent Grincha" — na wzór prawdziwego ARTEX (2026).
    Fikcyjny agent: znane luki, rekonesans do bazy wiedzy, praca w pętli i krótkich falach.
    Lekcje: AI przyspiesza stare ataki, wystarczy jedna niezałatana usługa,
    wyciek haseł prowadzi do przejęć na innych kontach. Nic nie jest uruchamiane naprawdę. */
@@ -1901,7 +1901,7 @@ function exportCsv(){
 /* ===================== STACJA 2: SYMULATOR (#skarbiec) =====================
    To NIE jest prawdziwe łamanie haseł. Symulator liczy tylko, ilu kandydatów
    trzeba by sprawdzić przy wybranych ustawieniach, i pokazuje animację.
-   Hasło pada wyłącznie przy ustawieniach zgodnych ze wskazówkami z sali. */
+   Hasło pada wyłącznie przy właściwej kombinacji ustawień; bez rekwizytów w sali. */
 const V = {
   user:"admin_grinch",
   hash:'649f2bfb89641699abf9ff52cec4cd7d', // dydaktyczne hasło; wynik jest flagą labu 2
@@ -2014,13 +2014,12 @@ function renderVault(){
   }
   async function fail(){
     VS.fails++; drawAll();
-    if (VS.fails >= 2) line("Podpowiedź: rozejrzyjcie się po sali. Kalendarz, zdjęcie i karteczki przy biurku administratora mówią, jakie hasło wybrał Grinch.", "hint");
     if (VS.fails >= 4){
       const hk = V.hints;
       const tip = await sha("type|" + VS.type) !== hk.type ? "typ hasha (policzcie znaki)"
-        : await sha("dict|" + VS.dict) !== hk.dict ? "słownik (zobaczcie zdjęcie na ścianie)"
-        : await sha("mask|" + VS.mask) !== hk.mask ? "maskę (zobaczcie kalendarz)" : "wielkość liter (zobaczcie karteczkę)";
-      line("Druga podpowiedź: coś jest nie tak z ustawieniem: " + tip + ".", "hint");
+        : await sha("dict|" + VS.dict) !== hk.dict ? "słownik"
+        : await sha("mask|" + VS.mask) !== hk.mask ? "maskę" : "wielkość liter";
+      line("Wskazówka po kilku próbach: sprawdźcie ustawienie: " + tip + ".", "hint");
     }
   }
   function success(total, t, pin, tries){
@@ -2442,7 +2441,7 @@ function renderGame(){
   const script=`const STATION_FLAGS=${JSON.stringify({s1:STATION_FLAGS.s1})}; const roleClient=(${gameRoleClient.toString()})(${JSON.stringify(readGameRole())});
     const app=document.getElementById('app'); const put=(...n)=>app.replaceChildren(...n.flat(Infinity).filter(Boolean));
     let gameRoot=null,gameRaf=null,gameKeyDown=null,gameKeyUp=null,gameBridgeCleanup=null;
-    ${h.toString()} ${flagCard.toString()} ${stopGame.toString()} ${renderVulnerableGame.toString()} renderVulnerableGame();`;
+    ${h.toString()} ${flagCard.toString()} ${stopGame.toString()} ${gameJumpSpeed.toString()} ${renderVulnerableGame.toString()} renderVulnerableGame();`;
   frame.srcdoc='<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; form-action \'none\'"><style>'+style+'</style><div id="app" class="wrap wide"></div><script>'+script+'<'+ '/script></html>';
   put(h('a',{href:'#',class:'back'},'← Terminal'),frame);
@@ -2455,19 +2454,23 @@ function stopGame(){
   if (gameKeyUp) window.removeEventListener("keyup", gameKeyUp);
   gameKeyDown = gameKeyUp = null; gameRoot = null;
 }
+function gameJumpSpeed(strength,gravity,clearance){
+  // Ograniczamy wysokość, nie uczenie się zmiany zmiennej. Także 100 nie wyrzuci postaci poza planszę.
+  return Math.min(Math.max(0,Number(strength)||0),Math.sqrt(2*gravity*Math.max(0,clearance)));
+}
 function renderVulnerableGame(){
   app.className = "wrap wide";
   if (gameRoot && app.contains(gameRoot)) return;
   stopGame();
-  const W = 960, H = 400, GROUND = 330, PW = 34, PH = 34, FLAG = 905;
+  const W = 960, H = 400, GROUND = 330, CEILING = 8, PW = 34, PH = 34, FLAG = 905;
   const LV = [
-    { name:"Poziom 1 · Za szeroka przepaść", gaps:[[400,660]],
+    { name:"Poziom 1 · Za szeroka przepaść", gaps:[[400,620]],
       goal:"Dojdźcie do flagi 🏁. Problem: przepaść jest za szeroka na zwykły skok.",
-      hints:['Trop: skok jest za słaby. Kto ustala jego siłę?',"Narzędzie: F12 → Console. Wybierz kontekst ramki gry (about:srcdoc), nie główną stronę.",
-             "W konsoli wpiszcie: gra.silaSkoku = 25 i naciśnijcie Enter. Potem wróćcie do gry (kliknijcie w nią) i skaczcie strzałką ↑ albo spacją."] },
+      hints:['Trop: skok jest za słaby. Kto ustala jego siłę?',"Narzędzie: F12 → Console (Konsola). Na górnym pasku konsoli kliknijcie listę z napisem top i wybierzcie about:srcdoc — to okno z grą.",
+             "W konsoli wpiszcie: gra.silaSkoku = 18 i naciśnijcie Enter. Potem kliknijcie grę i skoczcie blisko krawędzi przepaści (↑ albo spacja), trzymając strzałkę →."] },
     { name:"Poziom 2 · Brama na 3 klucze", gaps:[[300,370]], key:520, wall:720,
       goal:"Brama 🔒 otwiera się przy 3 kluczach. Na mapie jest tylko jeden klucz 🗝️.",
-      hints:['Trop: brama ufa licznikowi kluczy na twoim urządzeniu.',"Narzędzie: F12 → Console w kontekście ramki. Obejrzyj obiekt gra.",
+      hints:['Trop: brama ufa licznikowi kluczy na twoim urządzeniu.',"Narzędzie: F12 → Console (Konsola). Na liście obok top wybierzcie about:srcdoc, tak jak w poziomie 1. Obejrzyjcie obiekt gra.",
              "W konsoli wpiszcie: gra.klucze = 3 i Enter. Brama się otworzy."] },
     { name:"Poziom 3 · Meta tylko dla admina", gaps:[[420,500]], admin:true,
       goal:"Flaga wpuszcza tylko admina. Gra sprawdza waszą rolę… w waszej własnej przeglądarce.",
@@ -2512,8 +2515,9 @@ function renderVulnerableGame(){
       const sp = Math.max(0, Math.min(Number(gra.predkosc) || 0, 30));
       const g = Math.max(0.05, Math.min(Number(gra.grawitacja) || 0.5, 5));
       p.vx = (keys.left ? -sp : 0) + (keys.right ? sp : 0);
-      if (keys.jump && p.on){ p.vy = -Math.max(0, Math.min(Number(gra.silaSkoku) || 0, 40)); p.on = false; }
-      p.vy += g; p.x += p.vx; p.y += p.vy;   // bez sufitu: mocny skok może wylecieć ponad ekran
+      if (keys.jump && p.on){ p.vy = -gameJumpSpeed(gra.silaSkoku,g,p.y-CEILING); p.on = false; }
+      p.vy += g; p.x += p.vx; p.y += p.vy;
+      if(p.y<CEILING){p.y=CEILING;p.vy=Math.max(0,p.vy);} // sufit także po zmianie grawitacji w trakcie skoku
       if (p.x < 0) p.x = 0;
       // brama (pełna wysokość, nie da się jej przeskoczyć)
       const wallOpen = L.wall && Number(gra.klucze) >= 3;
@@ -2548,7 +2552,6 @@ function renderVulnerableGame(){
     for (const [a,b] of L.gaps){ segs.push([x0,a]); x0 = b; }
     segs.push([x0,W]);
     for (const [a,b] of segs){ ctx.fillStyle="#e8eef6"; ctx.fillRect(a,GROUND,b-a,8); ctx.fillStyle="#2a4266"; ctx.fillRect(a,GROUND+8,b-a,H-GROUND); }
-    for (const [a,b] of L.gaps){ ctx.fillStyle="rgba(229,85,79,.85)"; ctx.font="600 14px 'IBM Plex Mono',monospace"; ctx.textAlign="center"; ctx.fillText("przepaść · " + (b-a) + " px", (a+b)/2, GROUND+30); }
     ctx.textAlign="left";
     if (L.wall){
       const open = Number(gra.klucze) >= 3;
@@ -2615,7 +2618,13 @@ function renderVulnerableGame(){
 
   gameRoot = h("div",{class:"stack",style:"gap:16px"},
     h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Laboratorium 1 · zhakuj grę"), h("h1",null,"Skok Mikołaja")),
-     h("p",null,'Poziomy 1–2: F12 → Console, kontekst ramki about:srcdoc. Poziom 3: Application → Local Storage → adres strony gry. Na końcu pojawi się flaga labu 1.'),
+     h("p",null,'Poziomy 1–2: zmieniacie parametry gry w konsoli przeglądarki. Poziom 3: zmieniacie rolę w Local Storage. Na końcu pojawi się flaga labu 1.'),
+     h('details',{class:'card'},h('summary',null,'Pierwszy raz w DevTools? Jak otworzyć konsolę gry'),
+       h('ol',null,
+         h('li',null,'Naciśnijcie F12 (na części laptopów Fn + F12). Wybierzcie kartę Console / Konsola.'),
+         h('li',null,'Na górnym pasku konsoli znajdźcie rozwijaną listę z napisem top. Kliknijcie ją i wybierzcie about:srcdoc. Jeśli lista jest schowana, poszerzcie panel DevTools.'),
+         h('li',null,'Wpiszcie gra i naciśnijcie Enter. Powinien pokazać się obiekt z parametrami gry. Komunikat „gra is not defined” oznacza, że trzeba jeszcze wybrać about:srcdoc.'),
+         h('li',null,'Dalsze polecenia znajdziecie pod przyciskiem „Podpowiedź”. Po wpisaniu polecenia kliknijcie planszę, aby wrócić do sterowania.'))),
     h("div",{class:"gamewrap"}, cv),
     h("div",{class:"row",style:"justify-content:center"}, pad("◀","left"), pad("⤒ skok","jump"), pad("▶","right")),
      info, h('button',{class:'btn ghost',onclick:reset},'Nowa drużyna (reset gry)'), result);

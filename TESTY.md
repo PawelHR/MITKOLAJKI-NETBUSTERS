@@ -2,12 +2,20 @@
 
 ## Wykonane testy
 
+### Wygodniejszy lab 1, skarbiec bez rekwizytów i nazwa ARTEX — 29.11.2026
+
+- `npm test`: **63/63**. Testy wykonują prawdziwą pętlę gry z kontrolowanymi klatkami: domyślne 9 nie pokonuje pierwszej przepaści, 18 i 100 przechodzą do poziomu 2 bez śmierci. Skok 18 działa także z wcześniejszym odbiciem, bez precyzji jednej klatki.
+- Maksymalna prędkość skoku wynika z grawitacji i dostępnej wysokości. Postać nie przekracza sufitu także po zmianie grawitacji w locie. Usunięto liczbowy napis o szerokości przepaści; podpowiedź zaleca 18. Instrukcja pokazuje dokładnie Console → lista top → about:srcdoc i wyjaśnia `gra is not defined`.
+- Skarbiec: pięć nieudanych prób nie pokazuje odsyłaczy do kalendarza, zdjęcia ani karteczek. Po czterech próbach zostaje techniczna wskazówka o kategorii ustawienia. Zadanie p11 nazywa się „Agent Grincha”; scenariusz i punktacja bez zmian.
+- Lokalna przeglądarka wczytała nową grę w `about:srcdoc` razem z funkcją ograniczającą skok i instrukcją. Automatyczna próba animacji została przerwana limitem narzędzia; zrzut był niedostępny z powodu niewidocznego okna. Weryfikacja ruchu opiera się na testach prawdziwej pętli, nie na deklaracji pełnego ręcznego przejścia w przeglądarce.
+- Reguły i schemat danych nie zmieniły się. Przed wdrożeniem Hostingu wykonano nową zweryfikowaną prywatną kopię produkcji; nie uruchamiano migracji ani zapisów konfiguracji.
+
 ### Poprawka wyboru urządzenia w Chrome — 29.11.2026
 
 - `npm test`: **54/54**, w tym utrzymanie UID bez operacji sieciowych, blokada storage, widoczny błąd Auth, zaznaczenie trybu oraz utrata sesji w trakcie przełączania. Reguły Firestore nie zmieniły się w tej poprawce.
 - Wybór trybu nie wykonuje już `signOut` i `signInAnonymously`: zmienia tylko trwałość istniejącego konta. Nowy UID nadal powstaje po jawnym zakończeniu sesji komputera.
 - Błędy Auth/storage są widoczne przy przyciskach; wybrany tryb jest opisany i zaznaczony kolorem. Utrata sesji między kartami nie uruchamia automatycznego tworzenia kont w pętli ani wiecznego ładowania. Dodano jawne ponowienie przez odświeżenie.
-- 29.11.2026: `npm test` **55/55**, reguły na emulatorze **54/54**. Nowe testy: zadanie „Agent Grincha: 9 z 10” (pytanie o tempo, jedna pozostawiona dziura wpuszcza agenta, limit 4 poprawek, plan po wycieku odrzuca pułapki, zapis tylko `side.p11`).
+- 29.11.2026: `npm test` **55/55**, reguły na emulatorze **54/54**. Nowe testy: zadanie „Agent Grincha” (pytanie o tempo, jedna pozostawiona dziura wpuszcza agenta, limit 4 poprawek, plan po wycieku odrzuca pułapki, zapis tylko `side.p11`).
 - Próba lokalnego Chromium: przełączenie Własne urządzenie → Wspólny komputer zachowało UID, ustawiło `aria-pressed=true` i złote tło, bez błędu. Próba z dwiema kartami wykazała zmianę sesji między kartami; nowa obsługa pokazuje komunikat zamiast tworzyć kolejne konta.
 - Nie udało się bezpośrednio odtworzyć zgłoszonego braku działania w Chrome użytkownika na telefonie i komputerze. Testy obejmują wykryte problemy przełączania, blokadę storage i widoczność błędów; końcowe potwierdzenie na tych urządzeniach pozostaje po stronie użytkownika.
 
