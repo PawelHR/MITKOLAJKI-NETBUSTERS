@@ -24,10 +24,11 @@ test('piaskownica bez pochodzenia rodzica i połączeń sieciowych; tylko flaga 
   assert.ok(!js.includes('Terminal (poza piaskownicą)'));
   assert.ok(!js.includes('const memory=new Map()'));
   assert.ok(js.includes('const roleClient=(${gameRoleClient.toString()})'));
+  assert.ok(js.includes('body{background:var(--night)}body::before{display:none}'),'ramka bez animowanego tła i blokowanych obrazów');
 });
-test('reset hamowni obejmuje parametry, wynik, rolę, etap, naruszenia i tablicę',()=>{
+test('reset hamowni obejmuje nastawy, raport, pomiar odniesienia, rolę i audyt',()=>{
   const reset=js.slice(js.indexOf('  function reset(){'),js.indexOf('  function finish(){'));
-  for(const term of ['doladowanie:1.0','limitObrotow:6800','wynik:null','roleClient.reset()','stage = 0','hintLvl = 0','breaches.length = 0'])assert.ok(reset.includes(term),term);
+  for(const term of ['doladowanie:DYNO.stockBoost','limitObrotow:DYNO.stockLimit','wynik:null','roleClient.reset()','stage=0','reference=null','accepted=null','hintLvl=0','breaches.length=0'])assert.ok(reset.includes(term),term);
 });
 test('jedna wersja Firebase SDK: aplikacja, service worker i testy',()=>{
   const versions=new Set([...html.matchAll(/gstatic\.com\/firebasejs\/([\d.]+)\//g)].map(m=>m[1]));

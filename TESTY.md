@@ -2,6 +2,16 @@
 
 ## Wykonane testy
 
+### Cyberhamownia HX-1: audyt zamiast rekordów — 29.11.2026
+
+- `npm test`: **65/65**. Model odrzuca doładowanie 100, NaN, Infinity, nieprawidłowe typy i obroty poza zakresem. Dla dopuszczalnych nastaw wszystkie próbki mieszczą się w stałych osiach 350 KM / 500 Nm / 7200 obr/min. Przyspieszenie i rekordy usunięto.
+- Pełny przebieg: obowiązkowy pomiar fabryczny → zmiana ECU i wzrost mocy o co najmniej 15% → `gra.wynik.moc = 420` i jawny zapis raportu → rola diagnosty i flaga. Nie można pominąć kolejności samą podmianą obiektu lub rolą. Format raportu sprawdzany oddzielnie od jego zgodności z pomiarem; to celowo pokazany błąd aplikacji.
+- Po 100 lokalnych punktów za naruszenie, razem 300; test potwierdza brak zapisu do rankingu. Oficjalne zaliczenie labu nadal wyłącznie istniejącą flagą. W spoczynku nie ma pętli animacji; ukrycie karty wstrzymuje czas próby, reset przerywa pomiar, a opuszczenie widoku sprząta listenery.
+- Lokalny Chromium, prawdziwy DOM i canvas, z kontrolowanym zegarem/klatkami (okno narzędzia nie wykonywało natywnych klatek animacji): 197 KM fabrycznie, 253 KM po zmianie ECU, 100 bar zablokowane, 420 KM w przyjętym raporcie. Porównanie danych obrazu canvas przed i po podmianie raportu potwierdziło identyczny wykres. Panel diagnosty pokazał flagę; reset ją ukrył i przywrócił `rola=mechanik` w rzeczywistym Local Storage.
+- Ramka nadal ma opaque origin i brak dostępu do `parent.document`. Przy szerokości ramki 390 px karty raportu i kroki składają się do jednej kolumny, bez poziomego przepełnienia. Nie zastępuje to próby na fizycznym telefonie.
+- Aktualne instrukcje: [STACJE.md](STACJE.md), [INSTRUKCJA.md](INSTRUKCJA.md). Poniższe wpisy opisują także wcześniejsze wersje gry i hamowni. Schemat i reguły Firestore nie zmieniły się w tej przebudowie.
+- Wdrożono wyłącznie Hosting po nowej zweryfikowanej prywatnej kopii. Odczytowa weryfikacja potwierdziła zgodność plików i odmowy odczytu danych prywatnych. W ramce wyłączono dekoracyjne obrazy i śnieg bez osłabiania CSP; ponowne wczytanie nie zgłosiło błędów konsoli.
+
 ### Wygodniejszy lab 1, skarbiec bez rekwizytów i nazwa ARTEX — 29.11.2026
 
 - `npm test`: **63/63**. Testy wykonują prawdziwą pętlę gry z kontrolowanymi klatkami: domyślne 9 nie pokonuje pierwszej przepaści, 18 i 100 przechodzą do poziomu 2 bez śmierci. Skok 18 działa także z wcześniejszym odbiciem, bez precyzji jednej klatki.
