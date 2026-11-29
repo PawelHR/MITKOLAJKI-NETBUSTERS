@@ -212,7 +212,7 @@ td.num,th.num{text-align:right}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, initializeFirestore, doc, collection, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, runTransaction, serverTimestamp, increment, Timestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { PHASES, officialPoints, stationCount, buildRanking, resultsCsv } from './core.js';
 import { STATION_FLAGS } from './station-flags.js';
@@ -224,6 +224,7 @@ let bootStarted=false;
 
 /* ===================== DANE GRY ===================== */
 const STATION_PTS = 100;
+const STATION_MINUTES = 9; // blok 20 min: 1 min wstępu + 2 × 9 min + 1 min podsumowania
 const STATIONS = [
   { id:"s1", nr:1, name:"Zhakuj grę", topic:"DevTools: nie ufaj przeglądarce", frag:"SANIE",
     intro:'Na laptopie działa gra Grincha: przepaść, brak kluczy i meta tylko dla admina. W odizolowanej grze użyjcie F12. Na końcu trzeciego poziomu zobaczycie flagę — wpiszcie ją tutaj.',
@@ -306,20 +307,32 @@ const ls = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
   set(k,v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch(e){} }
 };
+const computerMode=()=>ls.get('ob_mode')==='computer';
+const SESSION_KEYS=['ob_team','ob_nick','ob_device','ob_pair'];
+const teamStore={
+  get(k){if(!computerMode())return ls.get(k);try{return sessionStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){if(!computerMode())return ls.set(k,v);try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);}catch(e){}}
+};
+function clearPrivateSession(){
+  for(const key of SESSION_KEYS){ls.set(key,null);try{sessionStorage.removeItem(key);}catch(e){}}
+}
 function randomCode(length=4){ const b = crypto.getRandomValues(new Uint8Array(length)); return [...b].map(x=>ALPH[x%32]).join(""); }
 function denied(e){ return e && (e.code === "permission-denied" || e.code === "firestore/permission-denied"); }
 
 /* ===================== STAN ===================== */
 const S = {
   fb:null, auth:null, db:null, user:null,
-  code: ls.get("ob_team") || "", nick: ls.get("ob_nick") || "",
+  code: teamStore.get("ob_team") || "", nick: teamStore.get("ob_nick") || "",
   team:null, teamLoaded:false, members:[],
   teams:[], teamsLoaded:false, config:{},
-  isAdmin:false, error:"", notice:""
+  isAdmin:false, error:"", notice:"", device:null, linkedDevice:null, pair:null, ending:false, authChanging:false
 };
 ls.set('ob_pending',null); // stary ekran oczekiwania nie jest już częścią dołączania
 let view = { type:"home" };
 let unsubTeam = null, unsubMembers = null;
+let unsubDevice=null,unsubBinding=null,unsubPair=null,deviceTimer=null,pairTimer=null;
+function stopDeviceWatch(){unsubDevice?.();unsubBinding?.();unsubDevice=unsubBinding=null;clearTimeout(deviceTimer);deviceTimer=null;}
+function stopPairWatch(){unsubPair?.();unsubPair=null;clearTimeout(pairTimer);pairTimer=null;}
 
 function schools(){ const s = Array.isArray(S.config.schools) ? S.config.schools : []; return DEFAULT_SCHOOLS.map((d,i)=>String(s[i]||d)); } // starsza konfiguracja z 3 nazwami dostaje „Szkoła 4”
 function pointsOf(t){
@@ -343,13 +356,17 @@ async function boot(){
   if (!cfg){ put(h("h1",null,"Operacja Biegun"), h("div",{class:"msg err"},"Brak konfiguracji Firebase. Wgraj stronę na Firebase Hosting albo wklej konfigurację w MANUAL_CONFIG.")); return; }
   S.fb = initializeApp(cfg); S.auth = getAuth(S.fb); S.db = local ? initializeFirestore(S.fb,{experimentalForceLongPolling:true}) : getFirestore(S.fb);
   if (local) { connectAuthEmulator(S.auth,'http://127.0.0.1:9099',{disableWarnings:true}); connectFirestoreEmulator(S.db,'127.0.0.1',8080); }
+  if(computerMode())await setPersistence(S.auth,browserSessionPersistence);
   onAuthStateChanged(S.auth, async user => {
     S.user=user; S.isAdmin=false; adminDetail=null;
+    pairApproval=null;deviceRevokeAsk=false;
+    stopDeviceWatch();stopPairWatch();
     unsubTeam?.();unsubMembers?.();unsubTeam=unsubMembers=null;
     if (!user){
       unsubTeam?.();unsubMembers?.();unsubTeam=unsubMembers=null;
       doorAbort?.abort();doorRoot=null;doorLearn=false;
       render();
+      if(S.ending||S.authChanging)return;
       try { await signInAnonymously(S.auth); } catch(e){ S.error = "Nie mogę połączyć się z serwerem gry. Sprawdź internet i odśwież stronę."; render(); }
       return;
     }
@@ -359,7 +376,8 @@ async function boot(){
       try { S.isAdmin = (await getDocFromServer(doc(S.db,"admins",user.uid))).exists(); S.roleError=false; } catch(e){ S.isAdmin = false; S.roleError=true; }
     }
     unsubTeam?.(); unsubMembers?.(); unsubTeam = unsubMembers = null;
-    if (S.code && (user.isAnonymous||S.isAdmin)) watchTeam(S.code);
+    if(S.code&&(user.isAnonymous||S.isAdmin))await restoreTeam(S.code);
+    else if(computerMode()&&teamStore.get('ob_pair'))watchPair(teamStore.get('ob_pair'));
     render();
   });
   onSnapshot(doc(S.db,"config","main"), s=>{ S.config = s.exists() ? s.data() : {}; refresh(); }, ()=>{ S.error='Nie można pobrać etapu wydarzenia.'; refresh(); });
@@ -402,31 +420,64 @@ async function loadPub(){
 
 function watchTeam(code){
   unsubTeam?.(); unsubMembers?.();
+  stopDeviceWatch();
   const watchedUid=S.user?.uid;
   S.teamLoaded = false;
   unsubTeam = onSnapshot(doc(S.db,"teams",code), {includeMetadataChanges:true}, async s=>{
     if(S.code!==code||S.user?.uid!==watchedUid)return;
     if (!s.exists()){
       if(s.metadata.fromCache)return; // pusty cache nie oznacza usuniętej drużyny
-      leaveLocal("Waszej drużyny nie ma już w grze (organizator mógł ją usunąć). Załóżcie nową albo dołączcie do innej.");
+      lostTeamAccess("Waszej drużyny nie ma już w grze (organizator mógł ją usunąć). Załóżcie nową albo dołączcie do innej.");
       return;
     }
     if (s.metadata.hasPendingWrites) return; // nie pokazuj zaliczenia przed akceptacją serwera
     S.team = { id:s.id, ...s.data() }; S.teamLoaded = true;
     S3 = {...S.team.soc};
     refresh();
-  }, ()=>{ if(S.code===code&&S.user?.uid===watchedUid)leaveLocal('Brak dostępu do drużyny. Członkostwo mogło zostać cofnięte; poproś prowadzącego o pomoc.'); });
+  }, ()=>{ if(S.code===code&&S.user?.uid===watchedUid)lostTeamAccess('Brak dostępu do drużyny. Członkostwo mogło zostać cofnięte; poproś prowadzącego o pomoc.'); });
   unsubMembers = onSnapshot(collection(S.db,"teams",code,"members"), {includeMetadataChanges:true}, async s=>{
     if(S.code!==code||S.user?.uid!==watchedUid||s.metadata.fromCache)return;
     S.members = s.docs.map(d=>({ id:d.id, ...d.data() }));
-    if (!S.isAdmin && S.user && !S.members.some(m=>m.id===S.user.uid)) return leaveLocal('Organizator usunął członkostwo tego telefonu.');
+    if (!S.isAdmin && S.user && !S.members.some(m=>m.id===(S.device?.ownerUid||S.user.uid))) return lostTeamAccess('Członkostwo tego urządzenia lub jego opiekuna zostało cofnięte.');
     refresh();
-  }, ()=>{ if (!S.isAdmin&&S.code===code&&S.user?.uid===watchedUid) leaveLocal('Członkostwo nie jest aktywne. Skontaktuj się z prowadzącym.'); });
+  }, ()=>{ if (!S.isAdmin&&S.code===code&&S.user?.uid===watchedUid) lostTeamAccess('Członkostwo nie jest aktywne. Skontaktuj się z prowadzącym.'); });
+  const ownerUid=S.device?.ownerUid||watchedUid;
+  unsubBinding=onSnapshot(doc(S.db,'teams',code,'deviceOwners',ownerUid),{includeMetadataChanges:true},snapshot=>{
+    if(S.code!==code||S.user?.uid!==watchedUid||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
+    const binding=snapshot.exists()?snapshot.data():null;
+    if(S.device&&binding?.deviceUid!==watchedUid)return lostTeamAccess('Dodatkowy komputer został odłączony lub zastąpiony innym.');
+    S.linkedDevice=binding;refresh();
+  },()=>{if(S.device&&S.code===code)lostTeamAccess('Komputer nie ma już aktywnego sparowania.');});
+  if(S.device){
+    const pairCode=S.device.pairCode;
+    unsubDevice=onSnapshot(doc(S.db,'teams',code,'devices',watchedUid),{includeMetadataChanges:true},snapshot=>{
+      if(S.code!==code||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
+      if(!snapshot.exists()||snapshot.data().pairCode!==pairCode)return lostTeamAccess('Sesja komputera została odłączona.');
+      clearTimeout(deviceTimer);deviceTimer=setTimeout(()=>lostTeamAccess('Sesja dodatkowego komputera wygasła. Sparuj urządzenie ponownie.'),Math.max(0,snapshot.data().expiresAt.toMillis()-Date.now()));
+    },()=>{if(S.code===code)lostTeamAccess('Sesja dodatkowego komputera nie jest aktywna.');});
+  }
+}
+function lostTeamAccess(message){if(computerMode())void endComputerSession(message);else leaveLocal(message);}
+async function restoreTeam(code){
+  const uid=S.user.uid;
+  try{
+    S.device=null;
+    if(teamStore.get('ob_device')===code){
+      const snapshot=await getDocFromServer(doc(S.db,'teams',code,'devices',uid));
+      if(!snapshot.exists()||snapshot.data().expiresAt.toMillis()<=Date.now())return lostTeamAccess('Sesja komputera wygasła lub została odłączona.');
+      if(S.user?.uid!==uid||S.code!==code)return;
+      S.device=snapshot.data();
+    }
+    watchTeam(code);
+  }catch(e){if(S.user?.uid===uid)lostTeamAccess('Nie udało się potwierdzić dostępu do drużyny. Sprawdź połączenie.');}
 }
 function leaveLocal(notice){
   unsubTeam?.(); unsubMembers?.(); unsubTeam = unsubMembers = null;
-  S.code = ""; S.team = null; S.members = []; S.teamLoaded = false; ls.set("ob_team", null);
+  stopDeviceWatch();stopPairWatch();
+  S.code = ""; S.team = null; S.members = []; S.teamLoaded = false;S.device=null;S.linkedDevice=null;S.pair=null;
+  teamStore.set('ob_team',null);teamStore.set('ob_device',null);teamStore.set('ob_pair',null);
   S3 = {}; mailFails = 0; ls.set('ob_s3',null);
+  pairApproval=null;deviceRevokeAsk=false;
   S.notice = notice || ""; view = { type:"home" }; joinMode = "join"; render();
 }
 async function createTeam(name, school, nick){
@@ -449,7 +500,7 @@ async function joinTeam(code, nick){
   if(!lookup.exists())throw new Error('INVALID_CODE');
   const teamId=lookup.data().teamId;
   // Powrót istniejącego członka nie nadpisuje jego członkostwa ani joinedAt.
-  try { const existing=await getDocFromServer(doc(S.db,'teams',teamId)); if(existing.exists())return teamId; }
+  try { const existing=await getDocFromServer(doc(S.db,'teams',teamId,'members',S.user.uid)); if(existing.exists())return teamId; }
   catch(e){if(!denied(e))throw e;}
   // Członkostwo i licznik w jednym batchu: reguły odrzucą piątą osobę.
   const b=writeBatch(S.db);
@@ -457,6 +508,101 @@ async function joinTeam(code, nick){
   b.update(doc(S.db,'teams',teamId),{memberCount:increment(1)});
   await b.commit();
   return teamId;
+}
+async function changeTerminalMode(mode){
+  if(S.code||S.ending||S.authChanging||!S.user?.isAnonymous)return;
+  S.authChanging=true;stopPairWatch();clearPrivateSession();S.nick='';S.pair=null;render();
+  try{
+    await setPersistence(S.auth,mode==='computer'?browserSessionPersistence:browserLocalPersistence);
+    ls.set('ob_mode',mode);await signOut(S.auth);await signInAnonymously(S.auth);
+    S.notice=mode==='computer'?'Tryb wspólnego komputera. Przed odejściem zakończ sesję.':'Tryb własnego urządzenia.';
+  }catch(e){S.error='Nie udało się przygotować sesji. Sprawdź połączenie i odśwież stronę.';}
+  finally{S.authChanging=false;render();}
+}
+async function startDevicePair(){
+  if(!computerMode()||S.code||S.ending||S.authChanging)throw new Error('PAIR_MODE');
+  for(let i=0;i<5;i++){
+    const code=randomCode(8);
+    try{await setDoc(doc(S.db,'devicePairs',code),{by:S.user.uid,createdAt:serverTimestamp(),state:'waiting'});teamStore.set('ob_pair',code);watchPair(code);return;}
+    catch(e){if(!denied(e))throw e;}
+  }
+  throw new Error('PAIR_UNAVAILABLE');
+}
+function watchPair(code){
+  stopPairWatch();const uid=S.user.uid;
+  unsubPair=onSnapshot(doc(S.db,'devicePairs',code),{includeMetadataChanges:true},async snapshot=>{
+    if(S.user?.uid!==uid||S.ending||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
+    if(!snapshot.exists()){S.pair=null;teamStore.set('ob_pair',null);stopPairWatch();return render();}
+    const pair=snapshot.data();if(pair.by!==uid)return;
+    if(pair.state==='approved'){
+      stopPairWatch();teamStore.set('ob_pair',null);S.pair=null;S.code=pair.teamId;teamStore.set('ob_team',S.code);teamStore.set('ob_device',S.code);
+      S.notice='Komputer sparowany. Nie zajmuje dodatkowego miejsca w drużynie.';await restoreTeam(S.code);render();return;
+    }
+    S.pair={code,...pair};clearTimeout(pairTimer);
+    const remaining=pair.createdAt.toMillis()+5*60000-Date.now();
+    if(remaining>0)pairTimer=setTimeout(()=>render(),remaining+50);
+    render();
+  },()=>{S.notice='Nie można potwierdzić kodu parowania. Zakończ sesję i spróbuj ponownie.';render();});
+}
+async function approveDevicePair(code){
+  if(S.device||!S.code||!/^[A-Z2-9]{8}$/.test(code))throw new Error('INVALID_PAIR');
+  const ownerUid=S.user.uid,teamId=S.code;
+  await runTransaction(S.db,async tx=>{
+    const ref=doc(S.db,'devicePairs',code),snapshot=await tx.get(ref);
+    if(!snapshot.exists())throw new Error('INVALID_PAIR');
+    const pair=snapshot.data();if(pair.state!=='waiting'||pair.by===ownerUid)throw new Error('INVALID_PAIR');
+    tx.update(ref,{state:'approved',teamId,ownerUid,approvedAt:serverTimestamp()});
+    tx.set(doc(S.db,'teams',teamId,'devices',pair.by),{ownerUid,pairCode:code,createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(pair.createdAt.toMillis()+60*60000)});
+    tx.set(doc(S.db,'teams',teamId,'deviceOwners',ownerUid),{deviceUid:pair.by,updatedAt:serverTimestamp()});
+  });
+}
+async function revokeDevice(){
+  const ref=doc(S.db,'teams',S.code,'deviceOwners',S.user.uid),expected=S.linkedDevice?.deviceUid;
+  await runTransaction(S.db,async tx=>{const snapshot=await tx.get(ref);if(!snapshot.exists())return;
+    if(snapshot.data().deviceUid!==expected)throw new Error('PAIR_CHANGED');
+    tx.delete(doc(S.db,'teams',S.code,'devices',expected));tx.delete(ref);
+  });
+}
+async function endComputerSession(message='Sesja komputera zakończona. Postęp drużyny został zachowany.'){
+  if(S.ending)return;S.ending=true;
+  const code=S.code,uid=S.user?.uid,device=S.device,pairedSession=!!S.device||teamStore.get('ob_device')===S.code,pending=teamStore.get('ob_pair');
+  let warning='';leaveLocal('Kończę sesję…');S.nick='';clearPrivateSession();render();
+  try{
+    if(!navigator.onLine)throw new Error('OFFLINE');
+    const cleanup=async()=>{
+      const b=writeBatch(S.db);let writes=false;
+      if(code&&uid){
+        if(pairedSession){
+          b.delete(doc(S.db,'teams',code,'devices',uid));if(device?.pairCode)b.delete(doc(S.db,'devicePairs',device.pairCode));
+          if(device?.ownerUid){try{const ref=doc(S.db,'teams',code,'deviceOwners',device.ownerUid),binding=await getDocFromServer(ref);if(binding.exists()&&binding.data().deviceUid===uid)b.delete(ref);}catch(e){/* zastąpione/odłączone sparowanie nie blokuje wylogowania */}}
+        }
+        else{
+          // Stan z serwera, nie z ostatniego widoku: koniec sesji działa także przed wczytaniem drużyny.
+          await runTransaction(S.db,async tx=>{
+            const member=doc(S.db,'teams',code,'members',uid),snapshot=await tx.get(member);
+            if(!snapshot.exists())return;
+            const teamRef=doc(S.db,'teams',code),team=await tx.get(teamRef);
+            tx.delete(member);if(team.exists()&&typeof team.data().memberCount==='number')tx.update(teamRef,{memberCount:increment(-1)});
+          });return;
+        }
+        writes=true;
+      }else if(pending&&uid){
+        const snapshot=await getDocFromServer(doc(S.db,'devicePairs',pending));
+        if(snapshot.exists()&&snapshot.data().state==='approved')b.delete(doc(S.db,'teams',snapshot.data().teamId,'devices',uid));
+        b.delete(doc(S.db,'devicePairs',pending));writes=true;
+      }
+      if(writes)await b.commit();
+    };
+    let timer;try{await Promise.race([cleanup(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('TIMEOUT')),4000);})]);}finally{clearTimeout(timer);}
+  }catch(e){warning=' Nie potwierdzono odłączenia na serwerze. Poproś członka drużyny lub prowadzącego o sprawdzenie dostępu/licznika; sesja parowana wygasa najpóźniej po godzinie.';}
+  let signedOut=false;
+  try{await signOut(S.auth);signedOut=true;}catch(e){warning+=' Nie udało się wylogować. Zamknij wszystkie karty tego profilu przeglądarki.';}
+  S.user=null;S.isAdmin=false;
+  S.ending=false;S.notice=message+warning;S.error='';
+  render();
+  if(signedOut){try{await signInAnonymously(S.auth);}catch(e){S.error='Sesja lokalna zakończona. Do następnego dołączenia potrzebny jest internet.';}}
+  else S.error='Nie potwierdzono wylogowania. Zamknij wszystkie karty tego profilu przeglądarki przed przekazaniem stanowiska.';
+  render();
 }
 async function issueJoinCode(teamId){
   for(let i=0;i<5;i++){
@@ -528,10 +674,11 @@ function flagCard(id){
 }
 function renderPlayer(){
   app.className = "wrap";
-  if (!S.user){ put(header(), S.error ? h("div",{class:"msg err"},S.error) : h("p",{class:"muted"},"Łączę z Centrum Logistyki Mikołaja…")); return; }
+  if(S.ending||S.authChanging)return put(header(),h('p',{role:'status'},'Przygotowuję bezpieczną sesję urządzenia…'));
+  if (!S.user){ put(header(), S.notice?h('p',{class:'msg'},S.notice):null,S.error ? h("div",{class:"msg err"},S.error) : h("p",{class:"muted"},"Łączę z Centrum Logistyki Mikołaja…")); return; }
   if (!S.user.isAnonymous&&!S.isAdmin)return put(header(),h('p',{class:'msg err'},'Nie potwierdzono roli tego konta. Otwórz panel organizatora albo wyloguj się przed grą.'),h('a',{href:'#admin',class:'btn'},'Panel organizatora'));
   if (!S.code) return renderJoin();
-  if (!S.teamLoaded || !S.team){ put(header(), h("p",{class:"muted"},"Wczytuję drużynę…")); return; }
+  if (!S.teamLoaded || !S.team){ put(header(), h("p",{class:"muted"},"Wczytuję drużynę…"),computerMode()?leaveBtn():null); return; }
   if (view.type === "station") return renderStation(STATIONS.find(s=>s.id===view.id));
   if (view.type === "side") return renderSide(view.id);
   if (view.type === "s3task") return renderS3Task();
@@ -550,7 +697,46 @@ function header(){
     S.team ? h("div",{class:"badge"}, S.team.name, h("b",null,S.team.id)) : null);
 }
 let joinMode = "join";
+let pairApproval=null,deviceRevokeAsk=false;
+function terminalModeCard(){
+  return h('section',{class:'card'},h('h2',null,'Na czym grasz?'),
+    h('div',{class:'tabs'},h('button',{class:'tab',disabled:S.authChanging||S.ending||!S.user?.isAnonymous,'aria-pressed':String(!computerMode()),onclick:()=>changeTerminalMode('personal')},'Własne urządzenie'),
+      h('button',{class:'tab',disabled:S.authChanging||S.ending||!S.user?.isAnonymous,'aria-pressed':String(computerMode()),onclick:()=>changeTerminalMode('computer')},'Wspólny komputer')),
+    h('p',{class:'muted small'},computerMode()?'Nie masz telefonu? Dołącz kodem lub załóż drużynę poniżej. Komputer będzie twoim podstawowym terminalem (1 miejsce). Masz już terminal? Sparuj dodatkowy komputer, bez zajmowania miejsca.'
+      :'Telefon, tablet lub własny laptop: dołącz kodem i pseudonimem. Bez kont e-mail i haseł.'),
+    computerMode()?h('button',{class:'btn ghost',disabled:!!teamStore.get('ob_pair')||S.config.phase==='ended',onclick:async()=>{try{await startDevicePair();}catch(e){S.notice='Nie udało się rozpocząć parowania. Sprawdź internet i etap wydarzenia.';render();}}},'Sparuj dodatkowy komputer'):null);
+}
+function deviceCard(){
+  if(S.device)return h('section',{class:'card'},h('h2',null,'Sparowany komputer'),
+    h('p',null,'Działa jako dodatkowe urządzenie uczestnika: '+(S.members.find(m=>m.id===S.device.ownerUid)?.nick||'członek drużyny')+'. Nie zajmuje miejsca w limicie 4.'),
+    h('p',{class:'muted small'},'Dostęp do '+S.device.expiresAt.toDate().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})+'. Przed odejściem zakończ sesję.'));
+  const error=h('p',{class:'msg err',hidden:true}),fail=()=>{error.hidden=false;error.textContent='Nie udało się potwierdzić parowania. Sprawdź 8-znakowy kod z komputera, internet i czy wydarzenie trwa. Kod jest ważny 5 minut i można go użyć tylko raz.';};
+  const input=h('input',{id:'pair-code',maxlength:12,class:'code',autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'8 znaków z komputera'});
+  return h('section',{class:'card'},h('h2',null,'Dodaj komputer'),
+    h('p',{class:'muted small'},'Na wspólnym komputerze otwórz terminal → Wspólny komputer → Sparuj dodatkowy komputer. Zatwierdzaj wyłącznie kod widoczny na swoim stanowisku. Jeden aktywny dodatkowy komputer na uczestnika; nowe sparowanie odłącza poprzedni.'),
+    pairApproval&&pairApproval.teamId===S.code?h('div',{class:'stack'},h('p',null,'Połączyć z waszą drużyną komputer z tym kodem?'),h('div',{class:'codebox'},pairApproval.code),
+      h('p',null,'Dostęp na maksymalnie godzinę od utworzenia kodu, bez zajmowania miejsca. Komputer będzie mógł rozwiązywać zadania i wpisywać flagi.'),
+      h('button',{class:'btn',onclick:async e=>{const button=e.currentTarget;button.disabled=true;try{await approveDevicePair(pairApproval.code);pairApproval=null;S.notice='Sparowano dodatkowy komputer. Możesz go odłączyć poniżej.';render();}catch(ex){button.disabled=false;fail();}}},'Tak, sparuj ten komputer'),
+      h('button',{class:'btn ghost',onclick:()=>{pairApproval=null;render();}},'Anuluj'))
+    :h('form',{onsubmit:async e=>{e.preventDefault();const code=norm(input.value).replace(/-/g,'');if(!/^[A-Z2-9]{8}$/.test(code))return fail();
+      try{const snapshot=await getDocFromServer(doc(S.db,'devicePairs',code));const pair=snapshot.data();if(!snapshot.exists()||pair.state!=='waiting'||pair.by===S.user.uid||pair.createdAt.toMillis()+5*60000<=Date.now())return fail();
+        pairApproval={code,teamId:S.code};render();}catch(ex){fail();}
+    }},h('label',{for:'pair-code'},'Kod parowania z komputera',input),h('button',{class:'btn ghost',type:'submit',disabled:S.config.phase==='ended'},'Sprawdź kod')),
+    error,
+    S.linkedDevice?deviceRevokeAsk?h('div',{class:'row'},h('span',null,'Odłączyć dodatkowy komputer? Uczestnik zostanie w drużynie.'),
+      h('button',{class:'btn red',onclick:async()=>{try{await revokeDevice();deviceRevokeAsk=false;S.notice='Odłączono dodatkowy komputer.';render();}catch(e){fail();}}},'Tak, odłącz komputer'),
+      h('button',{class:'btn ghost',onclick:()=>{deviceRevokeAsk=false;render();}},'Anuluj'))
+      :h('button',{class:'btn sm ghost',onclick:()=>{deviceRevokeAsk=true;render();}},'Odłącz dodatkowy komputer'):null);
+}
 function renderJoin(){
+  if(computerMode()&&teamStore.get('ob_pair')){
+    const pair=S.pair,expired=pair&&Date.now()>=pair.createdAt.toMillis()+5*60000;
+    return put(header(),h('section',{class:'card'},h('h2',null,'Parowanie dodatkowego komputera'),
+      pair?h('div',{class:'codebox'},pair.code):h('p',{role:'status'},'Potwierdzam kod na serwerze…'),
+      h('p',null,expired?'Kod wygasł. Zakończ tę sesję i wygeneruj nowy.':'Na swoim zalogowanym do drużyny urządzeniu wybierz „Dodaj komputer”, wpisz ten 8-znakowy kod i potwierdź. Kod jest jednorazowy, ważny 5 minut.'),
+      h('p',{class:'muted small'},'Komputer nie zajmie miejsca w limicie 4 uczestników. Dostęp wygaśnie najpóźniej godzinę od utworzenia kodu; można go odłączyć wcześniej.'),
+      h('button',{class:'btn ghost',onclick:()=>endComputerSession('Anulowano parowanie i zakończono sesję komputera.')},'Anuluj i zakończ sesję')),S.notice?h('p',{class:'msg'},S.notice):null);
+  }
   const sch = schools();
   const err = h("div",{class:"msg err",hidden:true});
   const fail = t => { err.textContent = t; err.hidden = false; };
@@ -561,11 +747,11 @@ function renderJoin(){
     const code = h("input",{id:"j-code",class:'code',maxlength:"12",placeholder:"np. K7MX4P",autocomplete:"off",autocapitalize:"characters",spellcheck:'false'});
     form = h("form",{class:"card",onsubmit:async e=>{
         e.preventDefault(); const c = norm(code.value).replace(/-/g,''), n = nick.value.trim().slice(0,20);
-        if (!/^[A-Z2-9]{6}$/.test(c)) return fail('Wpisz 6-znakowy kod z telefonu kolegi z drużyny. Wielkość liter nie ma znaczenia.');
+         if (!/^[A-Z2-9]{6}$/.test(c)) return fail('Wpisz 6-znakowy kod z urządzenia kolegi z drużyny. Wielkość liter nie ma znaczenia.');
         const btn = e.submitter; if (btn) btn.disabled = true;
         try {
-          const teamId=await joinTeam(c,n);S.nick=n;S.code=teamId;ls.set('ob_nick',n);ls.set('ob_team',teamId);S.notice='Jesteś w drużynie. Możecie działać razem!';watchTeam(teamId);render();
-        } catch(ex){ if (btn) btn.disabled = false; fail('Nie można dołączyć: sprawdź kod i internet. Drużyna może być pełna ('+TEAM_MAX+' osoby) albo dołączanie do niej jest zamknięte, albo wydarzenie się zakończyło; usunięty telefon wymaga pomocy organizatora.'); }
+           const teamId=await joinTeam(c,n);S.nick=n;S.code=teamId;S.device=null;teamStore.set('ob_device',null);teamStore.set('ob_nick',n);teamStore.set('ob_team',teamId);S.notice='Jesteś w drużynie. Możecie działać razem!';watchTeam(teamId);render();
+         } catch(ex){ if (btn) btn.disabled = false; fail('Nie można dołączyć: sprawdź kod i internet. Drużyna może być pełna ('+TEAM_MAX+' osoby) albo dołączanie do niej jest zamknięte, albo wydarzenie się zakończyło; usunięte urządzenie wymaga pomocy organizatora.'); }
       }},
       h("h2",null,"Dołącz do drużyny"),
       h("label",{for:"j-code"},"Kod drużyny (6 znaków)", code), nickL, err,
@@ -580,7 +766,7 @@ function renderJoin(){
         const btn = e.submitter; if (btn) btn.disabled = true;
         try {
           const c = await createTeam(nm, +school.value, n);
-          S.code = c; S.nick = n; ls.set("ob_team", c); ls.set("ob_nick", n); S.notice = 'Drużyna założona. Podaj jej krótki kod kolegom — dołączą sami.'; watchTeam(c); render();
+           S.code = c; S.nick = n;S.device=null;teamStore.set('ob_device',null);teamStore.set("ob_team", c);teamStore.set("ob_nick", n); S.notice = 'Drużyna założona. Podaj jej krótki kod kolegom — dołączą sami.'; watchTeam(c); render();
         } catch(ex){ if (btn) btn.disabled = false; fail(ex.message && !ex.code ? ex.message : "Nie udało się założyć drużyny. Sprawdźcie internet."); }
       }},
       h("h2",null,"Załóż drużynę"),
@@ -594,6 +780,7 @@ function renderJoin(){
     S.notice ? h("div",{class:"msg"},S.notice) : null,
     h("p",{class:"alert"},"ALARM 03:12 · nieautoryzowany dostęp do Centrum Logistyki Mikołaja · podpis: GR1NCH"),
     h("p",null,"W nocy ktoś włamał się do systemu, który rozdziela prezenty. Wasza drużyna to zespół reagowania na incydenty. Przejdźcie 4 laboratoria, odzyskajcie 4 fragmenty klucza głównego i zdobądźcie punkty dla swojej szkoły."),
+    terminalModeCard(),
     h("div",{class:"tabs",role:"tablist"},
       h("button",{class:"tab",role:"tab","aria-selected":String(joinMode==="join"),onclick:()=>{joinMode="join";render();}},"Mam kod drużyny"),
       h("button",{class:"tab",role:"tab","aria-selected":String(joinMode==="create"),onclick:()=>{joinMode="create";render();}},"Zakładam drużynę")),
@@ -611,19 +798,22 @@ function renderHome(){
     h('section',{class:'card'},h('div',{class:'spread'},h('h2',null,'Postęp misji'),h('span',{class:'pill gold'},got+'/4 · '+(PHASES[S.config.phase]||'Oczekiwanie'))),
       h('progress',{max:4,value:got,'aria-label':'Postęp głównej misji',style:'width:100%'}),
       h('p',{class:'small'},S.config.central||'Centrala: odzyskajcie cztery fragmenty. Współpraca ma znaczenie.'),
-      h('p',{class:'muted small'},STATIONS.map(s=>s.nr+': '+(S.config.rooms?.[s.nr-1]||'sala do ustalenia')).join(' · '))),
+      h('p',{class:'muted small'},STATIONS.map(s=>s.nr+': '+(S.config.rooms?.[s.nr-1]||'sala do ustalenia')).join(' · ')),
+      h('p',{class:'muted small'},'Plan tury: 45 min. Każda stacja ok. '+STATION_MINUTES+' min; dwa bloki sal po 20 min, zmiana sal 3 min i zakończenie 2 min.')),
     S.notice ? h("div",{class:"msg good"},S.notice) : null,
+    computerMode()?h('div',{class:'msg'},h('p',null,'Wspólny komputer: przed odejściem zakończ sesję. Sam reset gry lub zamknięcie karty nie potwierdza zwolnienia miejsca/odłączenia na serwerze.'),leaveBtn()):null,
+    deviceCard(),
     h("section",{class:"card"},
       h("div",{class:"spread"}, h("h2",null,"Wasza drużyna"), h("span",{class:"pill gold"}, pointsOf(t) + " pkt oficjalnych")),
       h('p',{class:'educational'},'Edukacyjne: '+SIDE.filter(s=>sd[s.id]).reduce((n,s)=>n+s.max,0)+' pkt · poza rankingiem'),
        h("p",{class:"small muted"},"Publiczny ID: ", h("b",{class:"mono"}, t.id), " · " + (schools()[t.school]||"")),
         S.members.length >= TEAM_MAX ? h('p',{class:'small muted'},'Drużyna jest pełna ('+TEAM_MAX+' osoby). Nikt więcej nie dołączy, dopóki ktoś nie opuści drużyny.')
         : t.joinCode ? h('div',{class:'stack',style:'gap:4px'},h('span',{class:'small muted'},'Kod do dołączenia — podaj go kolegom (maks. '+TEAM_MAX+' osoby w drużynie)'),h('div',{class:'codebox',style:'font-size:1.7rem'},t.joinCode)) : null,
-       t.createdBy===S.user.uid ? h('button',{class:'btn sm ghost',disabled:S.config.phase==='ended',onclick:async()=>{
+        !S.device&&t.createdBy===S.user.uid ? h('button',{class:'btn sm ghost',disabled:S.config.phase==='ended',onclick:async()=>{
          try { await updateDoc(doc(S.db,'teams',t.id),{registrationOpen:!t.registrationOpen}); }
          catch(e){ S.notice='Nie udało się zmienić dołączania.'; render(); }
        }},t.registrationOpen?'Zamknij dołączanie':'Otwórz dołączanie') : null,
-       t.createdBy===S.user.uid ? h('button',{class:'btn sm ghost',disabled:S.config.phase==='ended',onclick:async()=>{try{await issueJoinCode(t.id);S.notice='Kod zmieniony. Poprzedni nie pozwala już dołączać.';render();}catch(e){S.notice=e.message;render();}}},t.joinCode?'Zmień kod drużyny':'Utwórz kod drużyny') : null,
+        !S.device&&t.createdBy===S.user.uid ? h('button',{class:'btn sm ghost',disabled:S.config.phase==='ended',onclick:async()=>{try{await issueJoinCode(t.id);S.notice='Kod zmieniony. Poprzedni nie pozwala już dołączać.';render();}catch(e){S.notice=e.message;render();}}},t.joinCode?'Zmień kod drużyny':'Utwórz kod drużyny') : null,
       h("div",{class:"members"}, S.members.map(m=>h("span",{class:"pill" + (m.id===S.user?.uid ? " ok" : "")}, (m.nick || "elf") + (m.id===S.user?.uid ? " (ty)" : ""))))),
     h("section",{class:"card"},
       h("div",{class:"spread"}, h("h2",null,"Klucz główny"), h("span",{class:"pill gold"}, got + "/4 fragmenty")),
@@ -647,8 +837,15 @@ function renderHome(){
   put(...nodes);
 }
 function leaveBtn(){
+  if(computerMode()){
+    const box=h('div');
+    const draw=()=>box.replaceChildren(h('button',{class:'btn sm ghost',onclick:()=>box.replaceChildren(
+      h('p',null,S.device?'Odłączyć tylko ten komputer? Uczestnik i postęp drużyny pozostaną.':'Zakończyć sesję? Ten terminal opuści drużynę i zwolni jedno miejsce. Postęp drużyny pozostanie.'),
+      h('button',{class:'btn red',onclick:()=>endComputerSession()},'Tak, zakończ sesję'),h('button',{class:'btn ghost',onclick:draw},'Anuluj'))},'Zakończ sesję na tym komputerze'));
+    draw();return box;
+  }
   const wrap = h("div",{class:"row",style:"justify-content:center"});
-  const reset = ()=> wrap.replaceChildren(h("button",{class:"btn sm ghost",onclick:ask},"Opuść drużynę na tym telefonie"));
+  const reset = ()=> wrap.replaceChildren(h("button",{class:"btn sm ghost",onclick:ask},"Opuść drużynę na tym urządzeniu"));
   const ask = ()=> wrap.replaceChildren(h("span",{class:"muted small"},'Postęp zostaje przy drużynie. Możesz wrócić jej kodem, dopóki dołączanie jest otwarte, a drużyna nie jest pełna.'),
       h("button",{class:"btn sm red",onclick:async ()=>{ const b = writeBatch(S.db); b.delete(doc(S.db,"teams",S.code,"members",S.user.uid));
         if (typeof S.team?.memberCount === 'number') b.update(doc(S.db,"teams",S.code),{memberCount:increment(-1)}); // zwalnia miejsce w drużynie
@@ -664,6 +861,7 @@ function renderStation(s){
   if (!done){
     nodes.push(h("p",null,s.intro));
     nodes.push(h('p',{class:'muted small'},'Sala: '+(S.config.rooms?.[s.nr-1]||'zapytaj prowadzącego')));
+    nodes.push(h('p',{class:'muted small'},'Orientacyjnie '+STATION_MINUTES+' min na stację. To wskazówka organizacyjna, nie limit zapisu flagi.'));
     if (s.hasTask) nodes.push(h("button",{class:"btn",onclick:()=>{view={type:"s3hub"};render();}},"🔎 Otwórz śledztwo"));
     // Strony stacji (#gra, #skarbiec, #siem, #drzwi) są tylko na sprzęcie w sali, nie w telefonie uczestnika.
     if(!s.hasTask)nodes.push(h('p',{class:'msg'},'Zadanie wykonujecie na sprzęcie w sali stacji. Flagę zobaczycie na jego ekranie.'));
@@ -728,12 +926,12 @@ function renderS3Hub(){
   const head = h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Laboratorium 3 · zespół SOC"), h("h1",null,"Śledztwo: Fałszywy Mikołaj"));
   if (!S3.open){
     const feedback=h('div',{role:'status'});
-    return put(back,head,h('p',null,'Rozpocznijcie wspólne śledztwo. Każdy telefon może zająć się innym zadaniem.'),
+    return put(back,head,h('p',null,'Rozpocznijcie wspólne śledztwo. Podzielcie zadania między urządzenia albo wykonajcie je kolejno na jednym komputerze.'),
       h('button',{class:'btn',onclick:async e=>{const btn=e.currentTarget;btn.disabled=true;try{await saveProgress('soc.open',true);render();}catch(ex){btn.disabled=false;feedback.textContent='Nie udało się rozpocząć. Sprawdź internet, etap Gra główna i termin zapisów.';}}},'Rozpocznij śledztwo'),feedback);
   }
   const all = S3_PARTS.every(p=>S3[p.id]);
   put(back, head,
-    h("p",null,'Trzy pierwsze zadania podzielcie między telefony, czwarte robicie w SIEM na komputerze stacji. Dowody są wspólne dla drużyny. Na końcu zostaje osobny etap 5: reakcja na incydent.'),
+    h("p",null,'Trzy pierwsze zadania podzielcie między urządzenia lub wykonajcie kolejno na jednym komputerze. Czwarte robicie w SIEM na komputerze stacji. Dowody są wspólne dla drużyny. Na końcu zostaje osobny etap 5: reakcja na incydent.'),
     h("div",{class:"key"}, S3_PARTS.map(p=>h("span",{class:S3[p.id]?"on":""}, S3[p.id] ? '✓' : '· ·'))),
     S3_PARTS.map((p,i)=>h("button",{class:"card",onclick:()=>{view={type:p.view};render();}},
       h("div",{class:"spread"}, h("h3",null,(i+1) + ". " + p.name), S3[p.id] ? h("span",{class:"pill ok"},"✓ dowód") : h("span",{class:"pill gold"},"do zrobienia")),
@@ -1385,7 +1583,7 @@ function hackerBoard(teams){
 
 /* Kontrola zaliczeń: sygnały do rozmowy, nie dowody. Flagi są jawnymi rekwizytami,
    więc szybkie serie zaliczeń albo ten sam telefon w dwóch drużynach warto wyjaśnić. */
-const SUSPICIOUS_GAP_MIN = 15;   // stacja trwa 25 + 5 min przejścia; dwie stacje szybciej niż w 15 min są nietypowe
+const SUSPICIOUS_GAP_MIN = 2; // plan 9 min/stację; oznaczamy tylko bardzo krótkie serie, nigdy automatyczna kara
 function suspiciousAwards(list){
   const byUid = new Map();
   for (const t of list) for (const a of t.awards) if (a.by && !a.emergency){
@@ -1395,10 +1593,10 @@ function suspiciousAwards(list){
     const reasons = [], aw = t.awards.filter(a=>!a.emergency && Number.isFinite(a.at)).sort((x,y)=>x.at-y.at);
     for (let i=1;i<aw.length;i++){
       const gap = (aw[i].at - aw[i-1].at)/60000;
-      if (gap < SUSPICIOUS_GAP_MIN) reasons.push('Stacje ' + aw[i-1].id.slice(1) + ' i ' + aw[i].id.slice(1) + ' zaliczone w odstępie ' + (gap < 1 ? 'poniżej 1' : Math.round(gap)) + ' min (jedna stacja trwa ok. 30 min).');
+      if (gap < SUSPICIOUS_GAP_MIN) reasons.push('Stacje ' + aw[i-1].id.slice(1) + ' i ' + aw[i].id.slice(1) + ' zaliczone w odstępie ' + (gap < 1 ? 'poniżej 1' : Math.round(gap)) + ' min (plan: ok. '+STATION_MINUTES+' min na stację; możliwe wpisanie zaległych flag).');
     }
     const shared = [...new Set(t.awards.filter(a=>a.by && !a.emergency).flatMap(a=>[...(byUid.get(a.by)||[])]))].filter(id=>id!==t.id).sort();
-    if (shared.length) reasons.push('Ten sam telefon wpisywał flagi także w drużynie: ' + shared.join(', ') + '.');
+    if (shared.length) reasons.push('To samo konto urządzenia wpisywało flagi także w drużynie: ' + shared.join(', ') + '.');
     const emergency = t.awards.filter(a=>a.emergency).map(a=>'stacja ' + a.id.slice(1) + ': ' + (a.reason || 'bez powodu'));
     return { id:t.id, name:t.name, reasons, emergency };
   }).filter(r=>r.reasons.length || r.emergency.length);
@@ -1420,7 +1618,7 @@ async function runAwardAudit(){
 function awardAuditCard(){
   const a = awardAudit;
   return h('section',{class:'card'}, h('h2',null,'Kontrola zaliczeń'),
-    h('p',{class:'muted small'},'Szuka nietypowych zaliczeń: dwóch stacji w mniej niż ' + SUSPICIOUS_GAP_MIN + ' min i tego samego telefonu w kilku drużynach. To sygnał do rozmowy z prowadzącymi, nie dowód — drużyna mogła wpisać zaległą flagę później.'),
+    h('p',{class:'muted small'},'Szuka nietypowych zaliczeń: dwóch stacji w mniej niż ' + SUSPICIOUS_GAP_MIN + ' min i tego samego konta urządzenia w kilku drużynach. To sygnał do rozmowy z prowadzącymi, nie dowód — drużyna mogła wpisać zaległe flagi później. Plan stacji: ok. '+STATION_MINUTES+' min.'),
     h('button',{class:'btn ghost',disabled:!!a?.checking,onclick:runAwardAudit}, a?.checking ? 'Sprawdzam…' : 'Sprawdź zaliczenia (' + S.teams.length + ' ' + teamsWord(S.teams.length) + ')'),
     a?.error ? h('div',{class:'msg err'},a.error) : null,
     a?.rows ? h('p',{class:'small'},'Sprawdzono drużyny: ' + a.teams + ', o ' + a.at.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}) + '. Do wyjaśnienia: ' + a.rows.filter(r=>r.reasons.length).length + '.') : null,
@@ -1565,7 +1763,7 @@ function adminDetailCard(){
     t.requests.length ? t.requests.map(r=>h('div',{class:'row'},h('span',null,r.nick||'elf'),
       h('button',{class:'btn sm',onclick:()=>action(async()=>{
         const b=writeBatch(S.db); b.set(doc(S.db,'teams',t.id,'members',r.id),{nick:r.nick,joinedAt:serverTimestamp()}); b.delete(doc(S.db,'teams',t.id,'requests',r.id)); b.update(doc(S.db,'teams',t.id),{memberCount:increment(1)}); await b.commit();
-      })},'Zatwierdź telefon'),
+      })},'Zatwierdź urządzenie'),
       h('button',{class:'btn sm ghost',onclick:()=>action(()=>deleteDoc(doc(S.db,'teams',t.id,'requests',r.id)))},'Odrzuć'))) : h('p',{class:'muted'},'Brak próśb.'),
     h('h3',null,'Członkowie'),t.members.map(m=>h('div',{class:'row'},h('span',null,m.nick||'elf'),
       h('button',{class:'btn sm red',onclick:()=>action(async()=>{
@@ -1577,7 +1775,7 @@ function adminDetailCard(){
     t.memberCount!==Math.min(t.members.length,TEAM_MAX) ? h('div',{class:'stack',style:'gap:6px'},
       h('p',{class:'small msg err'},'Licznik członków: '+(typeof t.memberCount==='number'?t.memberCount:'brak')+', faktycznie: '+t.members.length+'. Bez poprawnego licznika nikt nie dołączy kodem.'+(t.members.length>TEAM_MAX?' Drużyna przekracza limit '+TEAM_MAX+' osób — cofnij nadmiarowe członkostwa.':'')),
       h('button',{class:'btn sm ghost',onclick:()=>action(()=>officialUpdate(t.id,{memberCount:Math.min(t.members.length,TEAM_MAX)}))},'Ustaw licznik na '+Math.min(t.members.length,TEAM_MAX))) : null,
-    t.revoked.map(uid=>h('div',{class:'row'},h('span',{class:'small'},'Blokada telefonu: '+uid.slice(0,8)+'…'),h('button',{class:'btn sm ghost',onclick:()=>action(()=>deleteDoc(doc(S.db,'teams',t.id,'revoked',uid)))},'Usuń blokadę (potem można dołączyć kodem)'))));
+    t.revoked.map(uid=>h('div',{class:'row'},h('span',{class:'small'},'Blokada urządzenia: '+uid.slice(0,8)+'…'),h('button',{class:'btn sm ghost',onclick:()=>action(()=>deleteDoc(doc(S.db,'teams',t.id,'revoked',uid)))},'Usuń blokadę (potem można dołączyć kodem)'))));
 }
 function exportCsv(){
   const url=URL.createObjectURL(new Blob([resultsCsv(S.teams,schools())],{type:'text/csv;charset=utf-8'}));
@@ -1871,7 +2069,7 @@ function renderSiem(){
     if (SV.pin) return replaceContent(formBox, h('section',{class:'card',style:'text-align:center'},
         h('span',{class:'eyebrow',style:'color:var(--ok)'},'Incydent INC-0612 zarejestrowany'),
         h('div',{class:'codebox'}, SV.pin),
-        h('p',null,'PIN incydentu. Wpiszcie go w telefonie: Laboratorium 3 → śledztwo → 4. North Pole SIEM.')),
+        h('p',null,'PIN incydentu. Wpiszcie go w terminalu drużyny: Laboratorium 3 → śledztwo → 4. North Pole SIEM.')),
       h('section',{class:'card'}, h('h3',null,'Co pokazał SIEM'), h('ul',{class:'tips'},
         h('li',null,'Pojedyncze alerty niewiele mówią. Razem tworzą historię: 418 błędnych haseł → udane logowanie admina o 03:12:03 → eksport i odczyt list w sesji S-7731.'),
         h('li',null,'Skan kont test/root, zaplanowana kopia, pomyłka Ani i VPN z MFA to szum. Analityk, który reaguje na wszystko, przegapia to, co ważne.'),

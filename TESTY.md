@@ -2,6 +2,18 @@
 
 ## Wykonane testy
 
+### Aktualizacja terminali i czasu stacji — 29.11.2026
+
+- `npm test`: **49/49**. Nowe przypadki: wybór trwałości Auth, `sessionStorage`, odświeżenie i brak odziedziczenia wskaźników w nowej niezależnej karcie, osobna zgoda na parowanie, zakończenie sesji podstawowej i sparowanej, nowy UID, offline, błąd zapisu, błąd wylogowania i limit oczekiwania na serwer.
+- Testy reguł: **54/54**, ostatni przebieg na osobnym emulatorze Firestore (port 8181), bez czyszczenia używanej sesji przeglądarkowej. Pełna drużyna + dodatkowy komputer bez piątego członka; flagi i edukacyjne statusy z komputera; zakaz samodzielnej zgody i dalszego parowania; kod jednorazowy przez 5 minut; czas serwera, atomowy zapis trzech dokumentów, zastąpienie, cofnięcie opiekuna, odłączenie i wygaśnięcie; prywatność kolekcji i współbieżna zgoda. Dodatkowo dawny twórca używający dostępu sparowanego nie zarządza dołączaniem.
+- Próba lokalnego Chromium na dwóch niezależnych anonimowych UID (`127.0.0.1` i `localhost`): podstawowy komputer utworzył drużynę bez telefonu i zakończył sesję, zwalniając miejsce oraz uzyskując nowy UID. Następna sesja dołączyła kodem; trzech klientów SDK dopełniło skład do czterech.
+- Komputer z drugim UID wyświetlił kod; opiekun sprawdził go i osobno zatwierdził w interfejsie. Komputer po odświeżeniu przywrócił sparowanie, wpisał flagę labu 2 i wykonał Przepełnienie sań. Serwer potwierdził `memberCount: 4`, `unlocked.s2: true` i `side.p10: true`.
+- Zdalne odłączenie usunęło prywatny widok komputera i zmieniło UID. Po ponownym sparowaniu zwykłe zakończenie sesji usunęło dostęp, kod i powiązanie; wynik, zadanie poboczne i czterej członkowie pozostali.
+- Stacja: **9 minut**, blok: **20 minut**, tura: **45 minut**. Audyt oznacza odstęp poniżej **2 minut**, nie zwykłe 9 minut; brak automatycznych kar i blokady czasu stacji.
+- Wdrożenie 29.11.2026: po nowej prywatnej kopii z ograniczonym ACL wdrożono wyłącznie Firestore Rules, następnie Hosting. Odczytowa kontrola potwierdziła zgodność plików, 3 dokumenty publicznego rankingu, etap `main` i odmowy publicznego dostępu (także `devicePairs`, `devices`, `deviceOwners`). Wszystkie **43 istniejące dokumenty** miały niezmienione `updateTime` względem kopii; nie zmieniono konfiguracji, członkostw ani wyników.
+
+Poniżej historyczny zakres wcześniejszych testów (ówczesne liczby i usunięte funkcje nie opisują obecnego interfejsu).
+
 Środowisko testów: Windows, Node/npm, lokalny Firebase Emulator Suite, przenośna Java 21. Testy i seed korzystają wyłącznie z `demo-operacja-biegun`.
 
 - `npm test`: **39/39** (w tym cztery szkoły: starsza konfiguracja z trzema nazwami dostaje „Szkoła 4”) (w tym pamięć i przejście „Przepełnienia sań”, tabela hakerów z remisami i kontrola podejrzanych zaliczeń) testów punktacji, remisów, CSV, składni, zgodności reguł, piaskownicy, resetu i misji, w tym zgodności wersji SDK (aplikacja, service worker, testy), spójności limitu drużyny, zapytań SIEM, odrzucenia złego zgłoszenia i PIN-u przyjmowanego przez telefon, soli i projektu zabezpieczeń skarbca. Obejmuje konsolę SOC jako zadanie 4, osobną reakcję 5, formularz flagi, potwierdzenie wyścigu przez serwer, atrapę Web NFC, usunięcie ClickFix, proste dołączanie i model migracji.
@@ -51,6 +63,7 @@ Naprawiono też problemy ujawnione w tej próbie: tablice elementów stringifiko
    Krótki kod jest świadomym kompromisem UX: kto go zna, może dołączyć do otwartej, niepełnej drużyny do końca wydarzenia. Kod nie jest hasłem wysokiej entropii, brak pełnego serwerowego limitowania prób; nie publikować go, a w razie wycieku zmienić kod lub zamknąć dołączanie.
 6. **Weryfikacja sprzętowa/UX:** konieczna końcowa próba na małych Androidach/iPhone'ach, z klawiaturą, dotykiem, VoiceOver/TalkBack, ograniczeniem ruchu i docelowym rzutnikiem. Przyciski zastępują przeciąganie; zadania nie mają blokującego limitu czasu.
 7. **Retencja:** usunięcie drużyny w panelu wycofuje ID i usuwa jej wynik, ale celowo nie usuwa rekurencyjnie historycznych podkolekcji. Organizator ustala ich prywatną retencję i sprzątanie w konsoli po kopii danych.
+8. **Wspólny komputer:** trzeba jawnie zakończyć sesję i zamknąć wszystkie karty stanowiska. Reset ćwiczenia, zamknięcie karty lub odtworzenie karty nie gwarantują serwerowego zwolnienia miejsca. Przy błędzie/offline lokalny widok znika, lecz dostęp/licznik trzeba sprawdzić; automatyczne wygaśnięcie dotyczy tylko dostępu sparowanego. Przeglądarka może kopiować `sessionStorage` przy duplikowaniu karty. Nie wykonano obciążeniowej próby 30 stanowisk ani fizycznego odcięcia sieci w salach.
 
 ## Lista zmienionych/dodanych plików
 

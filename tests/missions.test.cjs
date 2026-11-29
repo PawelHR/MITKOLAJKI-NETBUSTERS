@@ -8,6 +8,7 @@ class Element {
     this.classList={toggle:(name,on)=>{const classes=new Set(this.className.split(/\s+/).filter(Boolean));if(on)classes.add(name);else classes.delete(name);this.className=[...classes].join(' ');}};}
   setAttribute(k,v){this.attrs[k]=v;if(k==='value')this.value=v;}
   get disabled(){return 'disabled' in this.attrs;}
+  set disabled(value){if(value)this.attrs.disabled='';else delete this.attrs.disabled;}
   get textContent(){return this.children.map(c=>c.textContent).join('');}
   set textContent(t){this.replaceChildren(t);}
   append(...nodes){for(const n of nodes)this.children.push(n?.nodeType?n:{nodeType:3,textContent:String(n)});}
@@ -19,13 +20,14 @@ class Element {
   scrollIntoView(){}
   toString(){return '[object HTMLElement]';}
 }
-function harness(storage=new Map()){
+function harness(storage=new Map(),session=new Map()){
   const app=new Element('div'),network=new Element('div');
   const flags=vm.runInNewContext(fs.readFileSync('public/station-flags.js','utf8').replace(/^export /gm,'')+'\nSTATION_FLAGS;');
   const core=vm.runInNewContext(fs.readFileSync('public/core.js','utf8').replace(/^export /gm,'')+'\n({PHASES,officialPoints,stationCount,buildRanking});');
   const context=vm.createContext({
     document:{createElement:tag=>new Element(tag),createTextNode:text=>({nodeType:3,textContent:text}),getElementById:id=>id==='app'?app:network},
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    sessionStorage:{getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)},
     window:{addEventListener(){}},location:{hash:''},navigator:{onLine:true},console,crypto:require('node:crypto').webcrypto,atob,TextEncoder,TextDecoder,
     STATION_FLAGS:flags,...core,setTimeout,clearTimeout,setInterval,clearInterval,
   });
@@ -36,8 +38,61 @@ function harness(storage=new Map()){
   const all=el=>[el,...(el.children||[]).flatMap(all)];
   const click=async text=>{const b=all(app).find(x=>x.tagName==='BUTTON'&&x.textContent.includes(text));assert.ok(b,'Przycisk: '+text);assert.equal(b.disabled,false,'Aktywny: '+text);await b.click();};
   const clean=()=>{assert.ok(!app.textContent.includes('[object'));assert.ok(!app.textContent.includes('null'));};
-  return {app,context,storage,click,clean,elements:()=>all(app),run:code=>vm.runInContext(code,context)};
+  return {app,context,storage,session,click,clean,elements:()=>all(app),run:code=>vm.runInContext(code,context)};
 }
+test('tryb komputerowy: prywatny stan tylko w sessionStorage, odświeżenie zachowuje sesję, nowa karta nie',()=>{
+  const storage=new Map([['ob_mode','computer'],['ob_team','STARE'],['ob_nick','Stary']]),session=new Map();
+  const h=harness(storage,session);assert.equal(h.run('S.code'),'');
+  h.run('teamStore.set("ob_team","ABCD");teamStore.set("ob_nick","Elf");teamStore.set("ob_device","ABCD")');
+  assert.equal(storage.get('ob_team'),'STARE');assert.equal(session.get('ob_team'),'ABCD');
+  assert.equal(harness(storage,session).run('S.code'),'ABCD');assert.equal(harness(storage).run('S.code'),'');
+  h.run('clearPrivateSession()');for(const key of ['ob_team','ob_nick','ob_device','ob_pair']){assert.equal(storage.has(key),false);assert.equal(session.has(key),false);}
+  const own=harness();own.run('teamStore.set("ob_team","WXYZ")');assert.equal(own.storage.get('ob_team'),'WXYZ');
+});
+test('wybór wspólnego komputera zmienia trwałość Auth i tworzy nowy anonimowy UID',async()=>{
+  const h=harness();h.run('S.user={uid:"old",isAnonymous:true};globalThis.calls=[];browserSessionPersistence="session";browserLocalPersistence="local";setPersistence=async(a,p)=>calls.push(p);signOut=async()=>calls.push("out");signInAnonymously=async()=>{S.user={uid:"new",isAnonymous:true}};render=()=>{}');
+  await h.run('changeTerminalMode("computer")');assert.equal(h.storage.get('ob_mode'),'computer');assert.equal(h.run('S.user.uid'),'new');assert.deepEqual(Array.from(h.context.calls),['session','out']);
+});
+test('parowanie UI: sprawdzenie kodu wymaga osobnej zgody; sparowany komputer nie oferuje dalszego parowania',async()=>{
+  const h=harness();h.run('S.user={uid:"alice",isAnonymous:true};S.code="ABCD";S.config.phase="main";doc=(...a)=>a;getDocFromServer=async()=>({exists:()=>true,data:()=>({state:"waiting",by:"pc",createdAt:{toMillis:()=>Date.now()}})});globalThis.approved=[];approveDevicePair=async code=>approved.push(code);render=()=>put(deviceCard());render()');
+  h.elements().find(e=>e.attrs?.id==='pair-code').value='pair-22ab';await submit(h,'Kod parowania');assert.equal(h.context.approved.length,0);
+  assert.ok(h.app.textContent.includes('PAIR22AB'));await h.click('Tak, sparuj');assert.deepEqual(Array.from(h.context.approved),['PAIR22AB']);
+  h.run('S.device={ownerUid:"alice",expiresAt:{toDate:()=>new Date()}};render()');assert.ok(h.app.textContent.includes('Sparowany komputer'));assert.ok(!h.app.textContent.includes('Sprawdź kod'));assert.ok(!h.app.textContent.includes('Tak, sparuj'));
+});
+function sessionHarness({paired=false,offline=false,fail=false,signoutFail=false}={}){
+  const h=harness(new Map([['ob_mode','computer'],['ob_nick','prywatny']]),new Map([['ob_team','ABCD'],['ob_nick','Elf'],...(paired?[['ob_device','ABCD']]:[])]));
+  Object.assign(h.context,{paired,offline,fail,signoutFail});
+  h.run(`S.user={uid:'old',isAnonymous:true};S.code='ABCD';S.team={name:'Prywatna',memberCount:2,soc:{mail:true}};S.teamLoaded=true;
+    S.device=paired?{ownerUid:'alice',pairCode:'PAIR22AB'}:null;S3={mail:true};navigator.onLine=!offline;
+    globalThis.writes=[];globalThis.authCalls=[];render=()=>{};doc=(db,...parts)=>parts.join('/');increment=n=>n;
+    getDocFromServer=async()=>({exists:()=>true,data:()=>({deviceUid:'old'})});
+    const writer={delete:ref=>writes.push(['delete',ref]),update:(ref,data)=>writes.push(['update',ref,data]),commit:async()=>{if(fail)throw Error('network')}};
+    writeBatch=()=>writer;runTransaction=async(db,fn)=>{if(fail)throw Error('network');return fn({...writer,get:async ref=>({exists:()=>true,data:()=>({memberCount:2})})})};
+    signOut=async()=>{authCalls.push('out');if(signoutFail)throw Error('storage')};signInAnonymously=async()=>{authCalls.push('in');S.user={uid:'fresh',isAnonymous:true}};`);
+  return h;
+}
+test('koniec podstawowej sesji: usuwa członkostwo i zwalnia miejsce, nie usuwa wyniku; nowy UID',async()=>{
+  const h=sessionHarness();await h.run('endComputerSession()');
+  assert.equal(h.run('S.code'),'');assert.equal(h.run('S.team'),null);assert.equal(h.run('Object.keys(S3).length'),0);assert.equal(h.run('S.user.uid'),'fresh');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.context.writes)),[['delete','teams/ABCD/members/old'],['update','teams/ABCD',{memberCount:-1}]]);
+  assert.equal(h.session.size,0);assert.equal(h.storage.has('ob_nick'),false);assert.ok(!h.run('S.notice').includes('Nie potwierdzono'));
+});
+test('koniec sparowanej sesji: usuwa grant, kod i powiązanie, bez zmiany członków i licznika',async()=>{
+  const h=sessionHarness({paired:true});await h.run('endComputerSession()');
+  const paths=h.context.writes.map(w=>w[1]);assert.deepEqual(Array.from(paths).sort(),['devicePairs/PAIR22AB','teams/ABCD/deviceOwners/alice','teams/ABCD/devices/old'].sort());
+  assert.equal(h.run('S.user.uid'),'fresh');assert.equal(h.session.size,0);
+});
+for(const options of [{offline:true},{fail:true},{paired:true,fail:true}])test('koniec sesji przy błędzie: czyści prywatny widok, ostrzega o niepotwierdzonym odłączeniu '+JSON.stringify(options),async()=>{
+  const h=sessionHarness(options);await h.run('endComputerSession()');assert.equal(h.run('S.team'),null);assert.equal(h.run('S.code'),'');assert.equal(h.session.size,0);
+  assert.ok(h.run('S.notice').includes('Nie potwierdzono odłączenia na serwerze'));assert.equal(h.run('S.user.uid'),'fresh');
+});
+test('błąd signOut blokuje przekazanie starego konta następnej osobie',async()=>{
+  const h=sessionHarness({signoutFail:true});await h.run('endComputerSession()');assert.equal(h.run('S.user'),null);assert.deepEqual(Array.from(h.context.authCalls),['out']);assert.match(h.run('S.error'),/Zamknij wszystkie karty/);
+});
+test('limit oczekiwania na serwer nie blokuje lokalnego zakończenia sesji',async()=>{
+  const h=sessionHarness({paired:true});h.context.setTimeout=fn=>setTimeout(fn,0);h.run('writeBatch=()=>({delete(){},commit:()=>new Promise(()=>{})})');
+  await h.run('endComputerSession()');assert.equal(h.session.size,0);assert.equal(h.run('S.user.uid'),'fresh');assert.match(h.run('S.notice'),/Nie potwierdzono odłączenia/);
+});
 test('w grze jest 6 zadań pobocznych i 160 pkt edukacyjnych; bez ClickFix, zdjęcia, pierników i GTA',()=>{
   const h=harness();assert.equal(h.run('typeof sideClickFix'),'undefined');
   assert.equal(h.run('SIDE.length'),6);assert.equal(h.run('visibleSide().reduce((n,s)=>n+s.max,0)'),160);
@@ -239,15 +294,15 @@ test('tabela hakerów: punkty edukacyjne, wspólne miejsca, bez drużyn z zerem 
   const board=h.run('hackerBoard(teams).map(t=>[t.name,t.edu,t.hplace,t.done])');
   assert.deepEqual(JSON.parse(JSON.stringify(board)),[['Alfa',60,1,2],['Beta',30,2,1],['Delta',20,3,1]]); // usunięte p8 i historyczne p9 nie dają punktów
 });
-test('kontrola zaliczeń: szybka seria i wspólny telefon są sygnałem, awaryjne tylko informacją',()=>{
+test('kontrola zaliczeń: seria poniżej 2 min jest sygnałem, normalne 9 min nie; awaryjne tylko informacją',()=>{
   const h=harness(),min=60000;
   h.context.list=[
-    {id:'AAAA',name:'Szybcy',awards:[{id:'s1',at:0,by:'u1'},{id:'s2',at:5*min,by:'u1'},{id:'s3',at:40*min,by:'u2'}]},
-    {id:'BBBB',name:'Uczciwi',awards:[{id:'s1',at:0,by:'u3'},{id:'s2',at:31*min,by:'u3'}]},
+    {id:'AAAA',name:'Szybcy',awards:[{id:'s1',at:0,by:'u1'},{id:'s2',at:1*min,by:'u1'},{id:'s3',at:40*min,by:'u2'}]},
+    {id:'BBBB',name:'Uczciwi',awards:[{id:'s1',at:0,by:'u3'},{id:'s2',at:9*min,by:'u3'}]},
     {id:'CCCC',name:'Bliźniacy',awards:[{id:'s1',at:0,by:'u2'},{id:'s4',at:3*min,by:'p',emergency:true,reason:'Awaria czytnika'}]}];
   const rows=JSON.parse(JSON.stringify(h.run('suspiciousAwards(list)')));
   assert.deepEqual(rows.map(r=>r.id),['AAAA','CCCC']);
-  assert.ok(rows[0].reasons.some(x=>x.includes('Stacje 1 i 2')&&x.includes('5 min')));
+  assert.ok(rows[0].reasons.some(x=>x.includes('Stacje 1 i 2')&&x.includes('1 min')));assert.equal(h.run('STATION_MINUTES'),9);assert.equal(h.run('SUSPICIOUS_GAP_MIN'),2);
   assert.ok(rows[0].reasons.some(x=>x.includes('CCCC')));assert.ok(rows[1].reasons.some(x=>x.includes('AAAA')));
   assert.deepEqual(rows[1].emergency,['stacja 4: Awaria czytnika']);assert.ok(!rows[1].reasons.some(x=>x.includes('Stacje')),'awaryjne nie liczą się do serii');
 });

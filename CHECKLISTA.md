@@ -15,15 +15,19 @@ Tylko to, co trzeba zrobić przed wydarzeniem, w jego trakcie i po nim. Szczegó
 
 ## Próba generalna (dzień wcześniej lub rano)
 - [ ] Pełna tura na czas z kilkoma osobami: założenie drużyny, dołączenie kodem, wszystkie cztery flagi, SIEM z PIN-em, wynik na `#ekran`.
+- [ ] Rytm: 1 min wstępu + 2 × 9 min stacji + 1 min podsumowania w każdej sali; zmiana sal 3 min, zakończenie 2 min — razem 45 min.
+- [ ] Próba bez telefonu: „Wspólny komputer”, dołączenie kodem/pseudonimem, flaga, zakończenie sesji i zwolnione miejsce bez utraty wyniku.
+- [ ] Próba pełnej drużyny + dodatkowy komputer: kod 8 znaków, osobna zgoda na urządzeniu członka, odświeżenie, zdalne odłączenie. Stanowiska bez kont organizatorów.
 - [ ] Na komputerach w Sali 1 otwarte i odświeżone (Ctrl + F5) `/#gra` i `/#skarbiec`; w Sali 2 `/#siem`.
 - [ ] Sieć w salach działa na telefonach uczniów i komputerach; QR z plakatu otwiera grę.
 - [ ] Stacja 4 przećwiczona jako wspólny pokaz na ok. 9 minut (kopia karty, każda drużyna przykłada ją do czytnika).
 
 ## W dniu wydarzenia, przy każdej klasie
-- [ ] Przed wejściem: uczniowie skanują QR i zakładają drużyny (3–4 osoby, terminalem jest telefon ucznia).
+- [ ] Przed wejściem: uczniowie skanują QR i zakładają drużyny (3–4 osoby). Bez telefonu terminal działa na wspólnym komputerze; dodatkowy komputer parujemy bez zajmowania miejsca.
 - [ ] Po 20 minutach zamiana sal; prowadzący pilnują czasu i od razu dają podpowiedzi.
 - [ ] Na koniec tury: wynik szkoły na `#ekran`, dyplomy.
-- [ ] W 10-minutowej przerwie: reset każdego komputera (Sala 1 — reset w `/#gra` i `/#skarbiec`, Sala 2 — reset w `/#siem`), na komputerach nikt nie zostaje w drużynie; usunięte kopie karty z Flippera.
+- [ ] Przed zmianą sal i przed kolejną klasą: „Zakończ sesję na tym komputerze”, potwierdzenie, sprawdzone ostrzeżenia, zamknięte wszystkie karty stanowiska. Sam reset ćwiczenia nie wylogowuje terminala.
+- [ ] W 10-minutowej przerwie: osobno reset ćwiczeń (Sala 1 — `/#gra` i `/#skarbiec`, Sala 2 — `/#siem`), kontrola wylogowania stanowisk, usunięte kopie karty z Flippera.
 - [ ] W `#admin` → „Sprawdź zaliczenia” (kolejne klasy mogą usłyszeć flagi od poprzednich).
 - [ ] Etapu nie zmieniamy między klasami — ma zostać „Gra główna”.
 

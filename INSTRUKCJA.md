@@ -80,6 +80,8 @@ Nie uruchamiaj ogólnego deploy w ciemno. Nie wdrażaj starych reguł przy rollb
 
 ## 5. Obsługa wydarzenia
 
+Plan klasy: dwa bloki sali po 20 minut (1 min wstępu + dwie stacje po **9 min** + 1 min podsumowania), zmiana sal 3 min i zakończenie 2 min = **45 min**. Czasy są wskazówką dla prowadzących, nie blokadą formularzy. Próg audytu szybkich zaliczeń to mniej niż 2 min, wyłącznie sygnał do wyjaśnienia.
+
 - `#admin`: nazwy szkół, sale 1–4 (oddzielone `|`, np. `Sala 1 | Sala 1 | Sala 2 | Sala 2`), wiadomość centrali, etap i **pełny deadline**. Etapy: Gra główna → Przerwa → Wydarzenie zakończone (bez osobnej rejestracji i bez finału). Nie ustawiamy tur ani godzin zmiany sal.
 - Gracz wybiera **Zakładam drużynę**, wpisuje nazwę/szkołę/pseudonim i sam tworzy drużynę. Na jej ekranie widzi **6-znakowy kod do dołączenia**.
 - Koledzy wybierają **Mam kod drużyny**, wpisują kod i pseudonim, klikają **Dołącz** i od razu są członkami. Nie ma długiego zaproszenia ani zatwierdzania przez prowadzącego. Wielkość liter i spacje nie mają znaczenia. Kod jest widoczny członkom po ponownym otwarciu aplikacji.
@@ -93,6 +95,20 @@ Nie uruchamiaj ogólnego deploy w ciemno. Nie wdrażaj starych reguł przy rollb
 - Po ostatniej klasie w karcie **Etap wydarzenia** wybierz „Wydarzenie zakończone” i potwierdź. Zamknie to również zakładanie drużyn i dołączanie. Pobierz CSV. Usuń uprawnienia organizatorów, którzy nie powinni ich zachować; ustal termin retencji danych.
 
 ## 6. Urządzenia i ograniczenia
+
+### Terminal bez telefonu i dodatkowy komputer
+
+1. Na własnym telefonie/tablecie/laptopie wybierz **Własne urządzenie**. Na stanowisku sali wybierz **Wspólny komputer**. Kont e-mail dla uczestników nie ma.
+2. Bez telefonu: załóż drużynę albo dołącz jej 6-znakowym kodem i pseudonimem. Komputer to podstawowy terminal uczestnika, zajmuje jedno z czterech miejsc. Ćwiczenia `/#gra`, `/#skarbiec`, `/#siem` otwieraj osobno; wracaj do terminala, by wpisać flagę/PIN.
+3. Z już działającym terminalem: na komputerze kliknij **Sparuj dodatkowy komputer**. Na urządzeniu członka: **Dodaj komputer** → 8-znakowy kod z komputera → **Sprawdź kod** → **Tak, sparuj ten komputer**. Sprawdzenie nie jest jeszcze zgodą. Nie zatwierdzaj kodów z obcych stanowisk.
+4. Kod jednorazowy, ważny 5 minut. Dostęp na 60 minut od serwerowego utworzenia kodu, bez zajmowania miejsca nawet w pełnej drużynie. Jeden dodatkowy komputer na uczestnika; nowe parowanie unieważnia poprzednie. Komputer nie zatwierdza kolejnych urządzeń. Członek może wybrać **Odłącz dodatkowy komputer**; utrata członkostwa opiekuna również odbiera dostęp.
+5. **Przed zmianą sal i przed oddaniem stanowiska:** wróć do terminala → **Zakończ sesję na tym komputerze** → potwierdź. Podstawowy terminal opuszcza drużynę i zwalnia miejsce, sparowany usuwa tylko swój dostęp. Wyniki i zadania drużyny zostają. Następna osoba dostaje nowy anonimowy UID. Reset gry/skarbca/SIEM nie zastępuje wylogowania.
+6. Przy błędzie/offline prywatny widok i lokalne wskaźniki są czyszczone, ale serwerowe odłączenie może nie być potwierdzone. Sprawdź je z członkiem/organizatorem, w razie potrzeby odłącz komputer lub popraw członkostwo/licznik. Sesja sparowana wygasa najpóźniej po godzinie od utworzenia kodu. Gdy nie potwierdzono wylogowania, nie przekazuj stanowiska — zamknij wszystkie karty profilu.
+7. Tryb komputerowy używa `browserSessionPersistence` i `sessionStorage`. Odświeżenie tej samej karty zachowuje terminal. Zamknięcie karty nie zwalnia miejsca na serwerze; przywracanie lub duplikowanie kart może przywrócić/skopiować storage. Po zakończeniu sesji zamknij wszystkie karty stanowiska. Profil organizatora zawsze oddzielny od uczniowskiego.
+
+Ta aktualizacja dodaje kolekcje parowania, nie wymaga migracji istniejących drużyn ani zmiany etapu. Po świeżej kopii i testach wdróż reguły, potem Hosting. Nie uruchamiaj ponownie historycznej migracji z rozdziału 3 na bieżących danych.
+
+### Ćwiczenia
 
 - Gra: piaskownica bez sieci. Poziomy 1–2: F12 → Console → ramka `about:srcdoc`. Poziom 3 bez konsoli: **Application → Local Storage → adres strony gry**, dwuklik wartości wpisu **`rola`**, **`elf` → `admin`**, Enter i powrót do gry. Bez odświeżania strony. Strona przekazuje ramce tylko rolę ćwiczenia, nie inne dane ani sesję Firebase. Pełny reset przywraca także rzeczywisty wpis `rola=elf`, bez czyszczenia reszty storage. Przed kolejną grupą użyj resetu. Trzy poziomy pomocy: trop, narzędzie, instrukcja.
 - Czytnik: Android Chrome, HTTPS, NFC i własny tag NDEF koła. Zalogowany organizator zapisuje UID. **Nie ma pola PIN ani przycisku udającego kartę.** Użyj pełnego ekranu oraz systemowego przypięcia aplikacji Android (pełny ekran strony nie jest blokadą urządzenia).

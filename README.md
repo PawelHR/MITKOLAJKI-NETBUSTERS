@@ -1,7 +1,7 @@
 # 🎅 Operacja Biegun
 
 Mikołajkowa gra edukacyjna koła cyberbezpieczeństwa NETBUSTERS dla uczniów czterech szkół średnich.
-Drużyny po 3–4 osoby przechodzą 4 laboratoria ze sprzętem, a między laboratoriami rozwiązują zadania poboczne. Telefon służy im za **terminal misji**: prowadzi fabułę, przyjmuje flagi zdobyte na stacjach i pokazuje **ranking szkół**.
+Drużyny po 3–4 osoby przechodzą 4 laboratoria ze sprzętem, a między laboratoriami rozwiązują zadania poboczne. Telefon, tablet lub komputer służy za **terminal misji**: prowadzi fabułę, przyjmuje flagi zdobyte na stacjach i pokazuje **ranking szkół**. Telefon nie jest wymagany.
 
 **Gra:** https://operacja-biegun.web.app
 
@@ -27,7 +27,7 @@ Drużyny po 3–4 osoby przechodzą 4 laboratoria ze sprzętem, a między labora
 | **Sala 2** | 3 · Fałszywy Mikołaj (SOC i SIEM), 4 · Biuro Grincha | telefony uczniów + komputery z `/#siem`; pokaz stacji 4 z biurkiem, Flipperem i czytnikiem |
 | **Telewizor / projektor** | — | `/#ekran`: ranking szkół, najlepsze drużyny i tabela hakerów na żywo |
 
-Drużyny po 3–4 osoby (limit 4 pilnuje serwer). Terminalem drużyny jest telefon ucznia; komputery w salach służą do stron stacji. **Nie ma osobnego etapu rejestracji:** drużyny można zakładać, a osoby dołączać w każdej chwili, aż do etapu „Wydarzenie zakończone”.
+Drużyny po 3–4 osoby (limit 4 pilnuje serwer). Wybierz „Własne urządzenie” albo „Wspólny komputer”. Bez telefonu dołącz na komputerze kodem i pseudonimem — zajmuje jedno zwykłe miejsce. Jeśli uczestnik ma już terminal, może sparować dodatkowy komputer bez zajmowania miejsca. Komputery obsługują też strony stacji w osobnej karcie. **Nie ma osobnego etapu rejestracji:** drużyny można zakładać, a osoby dołączać w każdej chwili, aż do etapu „Wydarzenie zakończone”.
 **Prowadzący:** w Sali 1 dwie osoby, w Sali 2 dwie lub trzy (SOC + pokaz stacji 4, gdzie pomocnik jest elfem z kartą i operatorem Flippera) oraz koordynator.
 
 **Tura jednej klasy (ok. 45 minut + 10 minut między klasami):**
@@ -41,7 +41,7 @@ Drużyny po 3–4 osoby (limit 4 pilnuje serwer). Terminalem drużyny jest telef
 | 0:43–0:45 | przy `#ekran` | Wynik szkoły na ekranie, dyplomy uczestnictwa. |
 | przerwa 10 min | obie sale | Reset komputerów i pokazu stacji 4, wejście kolejnej klasy. |
 
-Cztery klasy to razem ok. 3 h 40 min. Na stację wypada ok. 10 minut, więc prowadzący od razu dają podpowiedzi, a dodatki (sól i projekt zabezpieczeń w skarbcu, zadania poboczne) są dla najszybszych. Zadania poboczne drużyny mogą dokończyć na telefonach po turze — liczą się do tabeli hakerów, nie do rankingu.
+Cztery klasy to razem ok. 3 h 40 min z przerwami i przygotowaniem. **Każda stacja: orientacyjnie 9 minut. Każdy blok sali: 1 min wstępu + 9 min + 9 min + 1 min podsumowania = 20 min.** Dwa bloki, zmiana sal 3 min i zakończenie 2 min dają 45 minut. Czas stacji nie jest automatyczną blokadą flagi. Prowadzący od razu dają podpowiedzi; dodatki skarbca i zadania poboczne są dla najszybszych lub po turze na własnym urządzeniu. Liczą się do tabeli hakerów, nie do rankingu. Przed zmianą sal i oddaniem wspólnego komputera zakończ na nim sesję, osobno resetuj ćwiczenie.
 
 **Po ostatniej klasie** koordynator przełącza etap na „Wydarzenie zakończone”: `#ekran` pokazuje wtedy wyniki końcowe i podium szkół. Finału ani teleturnieju nie ma. Wcześniej etapu nie zmieniamy: Przerwa i Zakończenie blokują wpisywanie flag kolejnym klasom.
 
@@ -88,6 +88,9 @@ config/main                         publiczne etapy, deadline, sale
 leaderboard/{publicznyID}            publiczna projekcja: nazwa, szkoła, statusy true, bonus, statusy zadań pobocznych (zgodne z drużyną), aktualizacja
 teams/{publicznyID}                  prywatny stan drużyny, wspólne dowody SOC, licznik memberCount (maks. 4)
 teams/{ID}/members/{uid}             członkowie: czytają drużyna i organizatorzy
+teams/{ID}/devices/{uid}             czasowy dostęp dodatkowych komputerów (bez miejsca)
+teams/{ID}/deviceOwners/{uid}        jedno aktywne powiązanie na uczestnika
+devicePairs/{kod8znakowy}            jednorazowa prośba komputera, bez listowania
 teams/{ID}/requests/{uid}            starsze prośby: kompatybilność z poprzednią wersją
 teams/{ID}/revoked/{uid}             cofnięte członkostwo: tylko organizatorzy
 teams/{ID}/awards/{stacja}           jednokrotny audyt zaliczenia
@@ -102,6 +105,10 @@ admins/{uid}                        lista organizatorów, dodawana w konsoli
 
 **Limit 4 osób na drużynę.** Dołączenie i odejście zmieniają `memberCount` o 1 w tym samym batchu co dokument członka; reguły odrzucają piątą osobę, fałszywy licznik i odejście bez zwolnienia miejsca. Gdy drużyna jest pełna, kod znika z ekranu członków. Drużyny sprzed limitu nie mają licznika i nikogo nie przyjmą, dopóki organizator nie kliknie w `#admin → Prowadź` przycisku **Ustaw licznik**.
 
+**Parowanie komputera:** na komputerze „Wspólny komputer” → „Sparuj dodatkowy komputer”. Na własnym terminalu członek wybiera „Dodaj komputer”, wpisuje 8-znakowy kod i osobno potwierdza zgodę. Kod jest jednorazowy i ważny 5 minut; dostęp wygasa 60 minut od serwerowego utworzenia kodu (ok. 55–60 minut od zgody). Jeden aktywny dodatkowy komputer na uczestnika; nowe sparowanie unieważnia poprzednie. Komputer może rozwiązywać zadania i wpisywać flagi, ale nie zatwierdza kolejnych komputerów ani nie zyskuje uprawnień organizatora. Zdalne odłączenie, cofnięcie członkostwa opiekuna i wygaśnięcie odbierają dostęp. Działa także przy pełnej drużynie.
+
+**Wspólne stanowisko:** Auth korzysta z trwałości sesyjnej, a prywatne wskaźniki terminala z `sessionStorage`, nie z trwałego Local Storage. Przed odejściem kliknij „Zakończ sesję na tym komputerze”. Czyści prywatny widok i stan lokalny, próbuje odłączyć dostęp na serwerze (limit 4 s), wylogowuje i tworzy nowe anonimowe konto. Podstawowy terminal zwalnia miejsce; sparowany usuwa tylko dostęp urządzenia. Postęp drużyny zostaje. Offline lub błąd nie udaje potwierdzenia — komunikat każe sprawdzić dostęp/licznik. Sam reset ćwiczenia albo zamknięcie karty nie gwarantuje serwerowego odłączenia. Po sesji zamknij wszystkie karty stanowiska; nie duplikuj karty terminala dla kolejnej drużyny (przeglądarka może skopiować `sessionStorage`).
+
 Publiczny czteroznakowy ID służy prowadzącemu i rankingowi, **nie pozwala dołączyć**. Kod do dołączania jest osobny i nie trafia do rankingu ani URL. Nie można pobrać listy kodów; reguły sprawdzają podany kod, etap i stan drużyny przed dodaniem konkretnego UID. Twórca lub organizator może zmienić kod; stary przestaje działać bez wyrzucania obecnych członków.
 
 Dołączanie do konkretnej drużyny zamyka jej założyciel lub organizator („Zamknij dołączanie”), limit 4 osób albo zakończenie wydarzenia. Usuniętego użytkownika nie przywracamy automatycznie. Cofnięcie członkostwa zapisuje blokadę UID; powrót wymaga jej świadomego usunięcia przez organizatora, a następnie ponownego wpisania aktualnego kodu.
@@ -110,7 +117,7 @@ Dołączanie do konkretnej drużyny zamyka jej założyciel lub organizator („
 
 Zaliczenie flagą zapisuje członek drużyny atomowo ze statusem `true`, publiczną projekcją i niezmienialnym prywatnym audytem. Flaga nie trafia do rankingu. Powtórka, także z drugiego telefonu, nie dodaje punktów. Zwykłe zaliczenia wymagają gry głównej i terminu serwera; **tryb awaryjny jest jawnym wyjątkiem wyłącznie organizatora z uzasadnieniem**, także po zamknięciu gry.
 
-**Kontrola zaliczeń:** w `#admin` przycisk „Sprawdź zaliczenia” czyta czasy zaliczeń i oznacza dwie stacje zaliczone szybciej niż w 15 min oraz ten sam telefon wpisujący flagi w kilku drużynach. To sygnał do rozmowy z prowadzącymi przed podium, nie automatyczna kara.
+**Kontrola zaliczeń:** w `#admin` przycisk „Sprawdź zaliczenia” oznacza dwie stacje zaliczone w odstępie **poniżej 2 minut** oraz to samo konto urządzenia wpisujące flagi w kilku drużynach. Zwykłe 9 minut nie budzi alarmu. To sygnał do rozmowy, nie dowód ani automatyczna kara — można wpisać zaległe flagi razem, a wspólne stanowisko powinno mieć nowy UID po zakończeniu sesji.
 
 **Kompromis flag:** strona pokazuje je po ćwiczeniu, ale ich publiczny moduł `station-flags.js` można podejrzeć, a flagę przekazać innej drużynie. Serwer sprawdza wartość, członkostwo, etap, termin i jednokrotność — nie udowadnia samodzielnego wykonania zadania. AES-GCM w skarbcu i w SIEM jest dekoracją dydaktyczną, nie tajnością: PIN SIEM, jak flagi, jest jawnym rekwizytem, który poprawne zgłoszenie incydentu odszyfrowuje, a telefon porównuje z hashem. Nie ma Functions, zewnętrznych usług AI ani płatnego serwera.
 

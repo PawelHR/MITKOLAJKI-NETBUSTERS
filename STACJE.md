@@ -2,7 +2,7 @@
 
 **Cztery szkoły, dwie sale po ok. 15 komputerów, klasy po kolei — każda na ok. 45 minut.** Sala 1: stacje 1 i 2. Sala 2: stacje 3 i 4. Na telewizorze lub projektorze `/#ekran`.
 **Prowadzący:** Sala 1 — dwie osoby; Sala 2 — dwie lub trzy (SOC + kącik stacji 4); do tego koordynator. Plan tury jednej klasy: [README](README.md#jak-wygląda-wydarzenie).
-W każdej sali jest naraz połowa klasy, zwykle 4–5 drużyn 3–4-osobowych (ok. 15 osób). Po ok. 20 minutach grupy zamieniają się salami. **Na stację wypada ok. 10 minut** — prowadzący od razu prowadzą przez zadanie i dają podpowiedzi. Zabawa bez oceniania: pomagamy dojść do końca.
+W każdej sali jest naraz połowa klasy, zwykle 4–5 drużyn 3–4-osobowych (ok. 15 osób). **Każda stacja trwa orientacyjnie 9 minut**. Blok sali: 1 minuta wstępu + 2 × 9 minut + 1 minuta podsumowania = 20 minut. Potem 3 minuty zmiany sal, drugi blok 20 minut i 2 minuty zakończenia: razem 45 minut. Prowadzący od razu dają podpowiedzi. Zabawa bez oceniania: pomagamy dojść do końca; czas nie blokuje formularza flagi.
 Drużyna dostaje flagę na stronie stacji i sama wpisuje ją w odpowiednim labie. Nie czeka na akceptację prowadzącego. `#admin → Prowadź` pozostaje opcją pomocy i awaryjnego zaliczenia.
 Każda stacja daje **100 punktów oficjalnych**, maks. 400. Zadania poboczne to oddzielne punkty edukacyjne.
 
@@ -10,7 +10,7 @@ Każda stacja daje **100 punktów oficjalnych**, maks. 400. Zadania poboczne to 
 
 1. „Pokazujemy to, żeby umieć się bronić. Działanie bez zgody na cudzym systemie może być przestępstwem”.
 2. Tylko sprzęt, karty, konta i fikcyjne dane koła. Nie odczytujemy prywatnych kart, nie podłączamy USB do komputerów uczniów, nie prosimy o prawdziwe hasła.
-3. Prowadzący obsługuje panel we własnym profilu przeglądarki. Uczniowie korzystają z odizolowanego `#gra` i urządzeń demonstracyjnych.
+3. Prowadzący obsługuje panel we własnym profilu przeglądarki. Terminal ucznia może działać na telefonie albo komputerze: bez telefonu wybierz „Wspólny komputer” i dołącz kodem/pseudonimem (1 miejsce). Dodatkowy komputer sparuj jednorazowym kodem, zatwierdzanym na urządzeniu członka drużyny (bez dodatkowego miejsca). Ćwiczenie `#gra` pozostaje odizolowane.
 4. Po zadaniu drużyna przepisuje flagę do swojego terminala: Laboratoria → numer stacji. Nie pokazuj na rzutniku kodów dołączania do drużyn ani panelu z prywatnymi danymi.
 5. Zwykłe zapisy wymagają etapu Gra główna i niewygasłego deadline. Przy awarii prowadzący używa jawnego trybu awaryjnego z uzasadnieniem. Flagi są jawnymi rekwizytami, nie sekretami kont.
 
@@ -20,12 +20,12 @@ Blok w jednej sali trwa ok. 20 minut i obejmuje dwie stacje:
 |---|---|---|
 | 0–1 | Jedno zdanie fabuły i zasady | Jedno zdanie fabuły i zasady |
 | 1–10 | Stacja 1: prowadzący pokazuje poziom 1 na jednym komputerze, drużyny robią poziomy 2–3 same | Stacja 4 jako wspólny pokaz: biurko Grincha (2 min), kopia karty Flipperem, każda drużyna przykłada kopię do czytnika i dostaje flagę |
-| 10–18 | Stacja 2: skarbiec, wskazówki od razu widoczne na ścianie | Stacja 3: trzy telefony równolegle robią mail, portal i logi, potem SIEM na komputerze i reakcja |
-| 18–20 | Wpisanie flag, jeden wniosek obronny | Wpisanie flag, jeden wniosek obronny |
+| 10–19 | Stacja 2: skarbiec, wskazówki od razu widoczne na ścianie | Stacja 3: mail, portal, logi, SIEM i reakcja; równolegle na urządzeniach lub kolejno na komputerze z pomocą |
+| 19–20 | Sprawdzenie flag, jeden wniosek obronny | Sprawdzenie flag, jeden wniosek obronny |
 
-Jeśli czas się kończy: flagę można wpisać później na telefonie (termin obejmuje ostatnią klasę), a dodatki skarbca i zadania poboczne są dla chętnych po turze.
+Jeśli czas się kończy: flagę można wpisać później na własnym terminalu (termin obejmuje ostatnią klasę), a dodatki skarbca i zadania poboczne są dla chętnych po turze. Na wspólnym komputerze wpisz flagi przed zakończeniem sesji.
 
-**Reset przed kolejną grupą i kolejną klasą (w 10-minutowej przerwie):** na komputerach w Sali 1 przyciski „Nowa drużyna (reset gry)” w `/#gra` (przywraca też `rola=elf`) i „Nowa drużyna (reset)” w `/#skarbiec`; w Sali 2 „Nowa drużyna (reset)” w `/#siem`. Komputery nie są terminalami drużyn — jeśli ktoś dołączył do drużyny na komputerze, kliknij „Opuść drużynę na tym telefonie”.
+**Przed zmianą sal i przed kolejną klasą:** na terminalu wspólnego komputera wróć do `/` → „Zakończ sesję na tym komputerze” → potwierdź. Podstawowy terminal zwalnia miejsce, sparowany odłącza tylko komputer; wynik drużyny zostaje. Przy ostrzeżeniu o braku potwierdzenia sprawdź dostęp/licznik z uczestnikiem lub organizatorem. Samo zamknięcie karty nie potwierdza odłączenia na serwerze. Osobno resetuj ćwiczenia: w Sali 1 „Nowa drużyna (reset gry)” w `/#gra` (także `rola=elf`) i „Nowa drużyna (reset)” w `/#skarbiec`; w Sali 2 „Nowa drużyna (reset)” w `/#siem`. Reset ćwiczenia nie wylogowuje terminala. W 10-minutowej przerwie sprawdź wszystkie stanowiska.
 
 ## 1 · Zhakuj grę — nie ufaj przeglądarce
 
@@ -38,7 +38,7 @@ Otwórz `/#gra`. Trzy poziomy pozostają takie same:
 
 Trzy poziomy podpowiedzi na każdym etapie: **trop → narzędzie → dokładna instrukcja**. Zdobyte poziomy dają gwiazdki „WANTED KNOWLEDGE”, nie punkty w Firebase. Strzałki/A/D, spacja/W/↑ oraz przyciski dotykowe. Bez limitu czasu.
 
-**Przebieg:** 0–3 fabuła gry Grincha; 3–7 skok; 7–12 klucze; 12–18 rola; 18–22 flaga na mecie trzeciego poziomu i wpisanie jej w labie 1; 22–25 omów porównanie na ekranie.
+**Przebieg (9 min):** 0–1 fabuła i pokaz konsoli; 1–3 skok; 3–5 klucze; 5–7 rola; 7–8 flaga na mecie i wpisanie jej w labie 1; 8–9 jeden wniosek o weryfikacji przez serwer. Dokładne instrukcje od razu dostępne.
 
 **Wnioski:** klient może zmienić stan, rolę i wynik. Zabezpieczona gra weryfikuje zdarzenia/uprawnienia na zaufanym serwerze. W Operacji Biegun lokalna meta pokazuje flagę; dopiero serwer zatwierdza jej wpisanie. Publiczną flagę można podejrzeć lub przekazać — nie dowodzi samodzielnego wykonania ćwiczenia.
 
@@ -50,7 +50,7 @@ Trzy poziomy podpowiedzi na każdym etapie: **trop → narzędzie → dokładna 
 
 **Sprzęt:** te same komputery w Sali 1 z `/#skarbiec`, kalendarz z 6 grudnia, zdjęcie renifera z podpisem „RENIFER”, wydruk skrótu z symulatora, karteczka „imię + dzień, WIELKIMI”.
 
-**Przebieg:** 0–3 fabuła skarbca; 3–8 wyjaśnienie hasha; 8–17 poszukiwanie śladów i dobór opcji; 17–19 wynik i wpisanie flagi w labie 2; 19–23 sól i projekt zabezpieczeń skarbca; 23–25 obrona.
+**Przebieg (9 min):** 0–1 fabuła i hash; 1–5 widoczne ślady i dobór opcji; 5–7 otwarcie skarbca i flaga labu 2; 7–9 wniosek o mocnym haśle i soli. Pełny pokaz soli i projekt zabezpieczeń tylko dla najszybszych lub po turze.
 
 | Ustawienie | Odpowiedź w tej symulacji | Trop |
 |---|---|---|
@@ -62,7 +62,7 @@ Trzy poziomy podpowiedzi na każdym etapie: **trop → narzędzie → dokładna 
 Po błędnych próbach pojawiają się podpowiedzi. Animacja trwa kilka sekund, ale nie jest prawdziwym crackingiem. Odzyskane hasło jest flagą labu 2 — drużyna wpisuje je sama w terminalu.
 AES-GCM w kodzie nie ukrywa odpowiedzi skutecznie, bo materiał klucza pochodzi z publicznych opcji. To świadomy prosty tryb gry, a nie zabezpieczenie przed kopiowaniem flag.
 
-**Po otwarciu skarbca (bez punktów, ok. 4 min):**
+**Opcjonalnie po otwarciu skarbca (bez punktów, dodatkowe ok. 4 min poza podstawowym planem):**
 - **Sól:** dwa elfy z tym samym hasłem. Bez soli hashe są identyczne, z solą różne. Sól jest jawna, zmusza do łamania każdego konta osobno, ale nie ratuje słabego hasła.
 - **Zaprojektujcie zabezpieczenie skarbca:** samo hasło, hasło + SMS, hasło + aplikacja uwierzytelniająca albo passkey. Symulator sprawdza pięć ataków: zgadywanie, hasło z cudzego wycieku, phishing, SIM swap i wyciek bazy. Wynik: 0/5, 3/5, 4/5, 5/5. Puenta: każdy drugi składnik pomaga, ale tylko passkey nie da się wpisać na fałszywej stronie.
 
@@ -71,22 +71,22 @@ AES-GCM w kodzie nie ukrywa odpowiedzi skutecznie, bo materiał klucza pochodzi 
 
 ## 3 · Fałszywy Mikołaj — wspólny SOC
 
-**Sprzęt:** telefony uczniów (najlepiej trzy na drużynę), **komputery w Sali 2 z otwartym `/#siem`** — każda drużyna przy swoim komputerze, telefon/laptop prowadzącego z panelem.
+**Sprzęt:** terminal drużyny na telefonie lub komputerze, **komputery w Sali 2 z otwartym `/#siem`** — każda drużyna przy swoim komputerze, telefon/laptop prowadzącego z panelem. Kilka urządzeń pozwala pracować równolegle; bez telefonów zadania wykonuje się kolejno z bezpośrednimi podpowiedziami prowadzącego. Terminal i SIEM można otworzyć w osobnych kartach tej samej sesji.
 **Przygotowanie:** prowadzący otwiera na komputerach w Sali 2 `https://operacja-biegun.web.app/#siem` (działa bez logowania i bez sieci po wczytaniu) i przed każdą grupą klika **Nowa drużyna (reset)**. Drużyna wchodzi w lab 3 → **Otwórz śledztwo** → **Rozpocznij śledztwo**. Uruchamia je samodzielnie w czasie gry głównej; panel prowadzącego nie jest wymagany.
 
-0–3: „Księgowa zatwierdziła przelew 48 000 zł. Chwilę potem ktoś eksportował listę prezentów. Zbierzcie dowody i opanujcie incydent”.
-3–14: każdy telefon bierze inne z trzech pierwszych zadań. Następnie drużyna przechodzi do czwartego — North Pole SIEM na swoim komputerze w Sali 2. Postęp zapisuje się na serwerze pod drużyną; drugi telefon zobaczy zabezpieczony dowód w hubie. Nie ma importu starego `ob_s3` z telefonu.
+**0–1:** „Księgowa zatwierdziła przelew 48 000 zł. Chwilę potem ktoś eksportował listę prezentów. Zbierzcie dowody i opanujcie incydent”.
+**1–4:** trzy pierwsze zadania, równolegle na urządzeniach lub kolejno na komputerze. Prowadzący od razu wskazuje tropy, jeśli zespół utknie. Postęp zapisuje się na serwerze pod drużyną i jest wspólny dla terminali. Nie ma importu starego `ob_s3`.
 
 | Zadanie | Co uczniowie robią | Odpowiedź dydaktyczna |
 |---|---|---|
 | Mail | Wskazują pięć czerwonych flag | Reply-To, presja w temacie, prośba o przelew i tajemnicę, obca domena, `.pdf.exe` |
 | Portal (IDOR) | Zmieniają numer w atrapie adresu | Lista 1043 daje trop do konta 1337; portal nie sprawdza właściciela |
 | Logi | Wskazują pierwsze skuteczne wejście po zgadywaniu | 03:12:03, zewnętrzny adres, admin LOGIN OK po setkach FAIL |
-| 4 · North Pole SIEM (komputer w Sali 2) | Przeszukują zdarzenia, oddzielają szum od ataku i zgłaszają incydent; PIN z ekranu wpisują w telefonie | Alerty 03:10, 03:12 i 03:14; adres 185.220.101.7; konto admin; wejście 03:12:03; sesja S-7731; priorytet wysoki. Skan kont test/root, zaplanowana kopia, pomyłka Ani i VPN z MFA to szum. PIN: **481927** |
+| 4 · North Pole SIEM (komputer w Sali 2) | Przeszukują zdarzenia, oddzielają szum od ataku i zgłaszają incydent; PIN z ekranu wpisują w terminalu drużyny | Alerty 03:10, 03:12 i 03:14; adres 185.220.101.7; konto admin; wejście 03:12:03; sesja S-7731; priorytet wysoki. Skan kont test/root, zaplanowana kopia, pomyłka Ani i VPN z MFA to szum. PIN: **481927** |
 
-**14–19: North Pole SIEM (zadanie 4).** Jeden lub dwóch uczniów przy komputerze, reszta podpowiada. Pierwsze zapytania: `result:FAIL`, `user:admin -result:FAIL`. Kliknięcie wartości w tabeli zawęża wyniki, a kliknięcie słupka histogramu zawęża czas. Przy alertach: „Zdarzenia” pokazuje dowody, „Do incydentu” dołącza alert. Przy alertach i w zgłoszeniu SIEM przypomina, że do raportu trzeba zaznaczyć wszystkie alerty tego ataku. Przy błędnym zgłoszeniu SIEM od razu wymienia elementy do poprawy, a przy alertach mówi, ilu brakuje albo które zaznaczone są szumem. To analiza alertów, **nie zastępuje reakcji**. Puenta: pojedyncze alerty to szum, dopiero korelacja (konto + adres + sesja + czas) pokazuje incydent.
+**4–7: North Pole SIEM (zadanie 4).** Jeden lub dwóch uczniów przy komputerze, reszta podpowiada. Pierwsze zapytania: `result:FAIL`, `user:admin -result:FAIL`. Kliknięcie wartości w tabeli zawęża wyniki, a kliknięcie słupka histogramu zawęża czas. Przy alertach: „Zdarzenia” pokazuje dowody, „Do incydentu” dołącza alert. Zaznacz wszystkie alerty tego ataku. Przy błędnym zgłoszeniu SIEM od razu wymienia elementy do poprawy. To analiza alertów, **nie zastępuje reakcji**. Puenta: korelacja konta, adresu, sesji i czasu pokazuje incydent. PIN przepisz do terminala drużyny.
 
-**19–22: osobny etap 5 — reakcja.** Dopiero po **czterech potwierdzonych zadaniach** odblokowuje się istniejąca układanka kolejności (przeciąganie albo strzałki/przyciski klawiaturą):
+**7–8: osobny etap 5 — reakcja.** Dopiero po **czterech potwierdzonych zadaniach** odblokowuje się istniejąca układanka kolejności (przeciąganie albo strzałki/przyciski klawiaturą):
 
 1. Zgłoś incydent i izoluj komputer.
 2. Odetnij dostęp: unieważnij sesje, zmień hasło administratora.
@@ -96,9 +96,9 @@ AES-GCM w kodzie nie ukrywa odpowiedzi skutecznie, bo materiał klucza pochodzi 
 To kolejność **konkretnego uproszczonego scenariusza**, nie uniwersalna procedura IR. W rzeczywistości dowody zabezpiecza się możliwie wcześnie, działania bywają równoległe, a priorytety zależą od zagrożenia.
 Przed reakcją nie pojawia się flaga. Po potwierdzeniu czterech zadań i reakcji przez serwer hub pokaże **flagę labu 3**. Drużyna wraca do formularza labu i wpisuje ją bez prowadzącego. Jak inne flagi, pozostaje ona publicznym rekwizytem ćwiczenia.
 
-22–25: wnioski: potwierdzaj przelewy innym kanałem; serwer sprawdza własność danych; logi są dowodami, nie śmieciami do skasowania. Opcjonalne „Fałszywe strony” mierzy czas tylko dla zabawy i nie blokuje misji.
+**8–9:** wpisanie flagi i wnioski: potwierdzaj przelewy innym kanałem; serwer sprawdza własność danych; logi są dowodami. Opcjonalne „Fałszywe strony” poza podstawowym planem, bez blokowania misji.
 **Plan B:** komputer drużyny nie działa → drużyna siada przy innym komputerze w Sali 2 albo prowadzący otwiera `/#siem` na swoim laptopie lub telefonie i prowadzi drużynę przez zapytania. SIEM po wczytaniu działa bez sieci (dane są w stronie). **Offline:** wcześniej wczytane treści lub wydruki. Zaliczenie flagą dopiero online; po upływie terminu prowadzący może użyć uzasadnionego trybu awaryjnego.
-**Reset:** postęp pozostaje przy drużynie. Opuść ją przed udostępnieniem telefonu kolejnej grupie; nowa drużyna nie dziedziczy SOC. Wyczyszczenie danych przeglądarki zmienia anonimowe konto — unikaj tego na telefonie ucznia.
+**Reset:** postęp pozostaje przy drużynie. Na wspólnym komputerze zakończ sesję przed przekazaniem stanowiska; nowa sesja nie dziedziczy SOC. Na własnym urządzeniu nie czyść danych przeglądarki ucznia — zmieni to anonimowe konto.
 
 ## 4 · Biuro Grincha — karta UID i fizyczny dostęp
 
@@ -118,12 +118,11 @@ Przed reakcją nie pojawia się flaga. Po potwierdzeniu czterech zadań i reakcj
 
 ### Przebieg
 
-- **0–3:** Grinch nie wyważył drzwi, tylko zdobył prosty identyfikator.
-- **3–9:** audyt biurka, 8 problemów: hasło na karteczce, odblokowany laptop, grafik „klucz ma Bartek, karta 77”, znaleziony pendrive, fikcyjne dane w koszu, hasło Wi-Fi na tablicy, odblokowany telefon, plan nieczynnych kamer. Niczego nie podłączamy.
-- **9–11:** omówienie; grafik wskazuje kartę demonstracyjną.
-- **11–21:** pomocnik pokazuje kartę w etui (spróbuj ekranowania) i bez etui. Pod nadzorem: Flipper NFC → Read → Save → Emulate, przyłożenie do czytnika. **Nigdy nie proponujemy próby prywatnymi kartami uczniów**, nawet bez kopiowania.
-- **21–24:** prowadzący podłącza własnego Flippera do własnego laptopa. Nieszkodliwy pokaz BadUSB otwiera Notatnik i pisze ostrzeżenie, niczego nie kasuje ani nie wysyła. Drużyny wpisują flagę czytnika w labie 4.
-- **24–25:** wnioski: minimum danych na widoku, blokada ekranu, nieznane USB to ryzyko, UID to nie kryptograficzny dowód tożsamości.
+- **0–1:** Grinch nie wyważył drzwi, tylko zdobył prosty identyfikator.
+- **1–3:** wspólny audyt biurka: hasło na karteczce, odblokowany laptop, grafik „klucz ma Bartek, karta 77”, znaleziony pendrive, fikcyjne dane w koszu, hasło Wi-Fi na tablicy, odblokowany telefon, plan nieczynnych kamer. Niczego nie podłączamy.
+- **3–6:** pomocnik pokazuje kartę w etui i bez etui. Pod nadzorem: Flipper NFC → Read → Save → Emulate. **Nigdy nie proponujemy próby prywatnymi kartami uczniów**, nawet bez kopiowania.
+- **6–8:** każda drużyna przykłada kopię do czytnika i wpisuje flagę w labie 4.
+- **8–9:** wnioski: minimum danych na widoku, blokada ekranu, nieznane USB to ryzyko, UID to nie kryptograficzny dowód tożsamości. BadUSB tylko przy zapasie czasu, poza podstawowym pokazem, na własnym laptopie prowadzącego.
 
 **Plan B:** emulacja nie działa → pokaż zapisany odczyt i użyj oryginału karty koła. Czytnik nie działa → prowadzący obserwuje zadanie i zalicza awaryjnie z przyczyną. BadUSB nie działa → przeczytaj nieszkodliwy skrypt z rzutnika.
 Po grupie usuń kopie **własnej karty koła** z Flippera, zresetuj pokaz i zabierz rekwizyty z prawdziwych obszarów biura. Żadnych prywatnych kart ani urządzeń uczniów.
@@ -178,7 +177,7 @@ Cztery stacje wystarczą, zadania poboczne są dodatkiem. Na koniec tury każdej
 |---|---|
 | 1 | Komputery w Sali 1 (ok. 15) z przeglądarką |
 | 2 | Te same komputery w Sali 1, kalendarz, zdjęcie, wydruk hasha, wskazówki |
-| 3 | Telefony uczniów, komputery w Sali 2 (ok. 15) z `/#siem`, wydruki awaryjne |
+| 3 | Terminale na telefonach lub komputerach, komputery w Sali 2 (ok. 15) z `/#siem`, wydruki awaryjne |
 | 4 | Flipper, własny NTAG215 NDEF, etui/smycz, czapka elfa, Android NFC + ładowarka, laptop Windows, bezpieczny skrypt BadUSB, rekwizyty biurka |
 | Pokazy dodatkowe | Flipper + własny pilot 433 MHz z odbiornikiem (opcjonalnie pilot rolling code), przezroczyste kłódki treningowe, tanie kłódki koła, napinacze i wytrychy |
 | Wspólne | 4–5 prowadzących (Sala 1: 2, Sala 2: 2–3) + koordynator, telewizor lub projektor z `/#ekran`, dyplomy uczestnictwa, przedłużacze, dostęp do internetu, plakaty, plan sal, zegar; konta organizatorów tylko na nadzorowanych urządzeniach |

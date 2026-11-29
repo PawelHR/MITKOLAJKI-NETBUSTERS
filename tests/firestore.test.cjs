@@ -320,3 +320,93 @@ test('usunięte zadania p4, p5 i p8 nie przyjmują nowych zaliczeń',async()=>{
   for(const k of ['p4','p5','p8'])await assertFails(updateDoc(r,{['side.'+k]:true}));
   await assertSucceeds(updateDoc(r,{'side.p1':true}));
 });
+const pairCode='PAIR22AB';
+async function requestPair(uid='pc',code=pairCode){await setDoc(doc(db(uid),'devicePairs',code),{by:uid,createdAt:serverTimestamp(),state:'waiting'});}
+async function approvePair(uid='alice',code=pairCode){
+  const html=fs.readFileSync('public/index.html','utf8'),source=html.slice(html.indexOf('async function approveDevicePair('),html.indexOf('async function revokeDevice('));
+  return new Function('S','doc','runTransaction','Timestamp','serverTimestamp','code',source+'\nreturn approveDevicePair(code);')({db:db(uid),user:{uid},code:id,device:null},doc,runTransaction,Timestamp,serverTimestamp,code);
+}
+test('komputer dodatkowy: prawdziwe zatwierdzenie nie zajmuje miejsca nawet w pełnej drużynie',async()=>{
+  await join('eve');await join('zoe');await assertSucceeds(requestPair());await assertSucceeds(approvePair());
+  const d=db('pc'),t=(await getDoc(doc(d,'teams',id))).data();assert.equal(t.memberCount,4);
+  assert.equal((await getDocs(collection(d,'teams',id,'members'))).size,4);
+  assert.equal((await getDoc(doc(db('alice'),'teams',id,'members','pc'))).exists(),false);
+  await assertSucceeds(flagBatch('pc','s1','FLAG_S1_TEST'));
+  const b=writeBatch(d);b.update(doc(d,'teams',id),{'side.p1':true});b.update(doc(d,'leaderboard',id),{side:{p1:true},updatedAt:serverTimestamp()});await assertSucceeds(b.commit());
+  assert.equal((await getDoc(doc(db(null),'leaderboard',id))).data().side.p1,true);
+});
+test('parowanie wymaga zgody zwykłego członka: komputer i obcy UID nie zatwierdzają sami',async()=>{
+  await requestPair();await assert.rejects(approvePair('pc'),/INVALID_PAIR/);await assertFails(approvePair('stranger'));
+  await assertFails(updateDoc(doc(db('pc'),'devicePairs',pairCode),{state:'approved',teamId:id,ownerUid:'pc',approvedAt:serverTimestamp()}));
+  await assertFails(setDoc(doc(db('pc'),'devicePairs','FAKE22AB'),{by:'pc',state:'approved',createdAt:serverTimestamp(),ownerUid:'pc',teamId:id}));
+  await assertSucceeds(approvePair());await requestPair('pc2','NEXT22AB');await assertFails(approvePair('pc','NEXT22AB'));
+  await assertFails(updateDoc(doc(db('pc'),'config/main'),{phase:'ended'}));
+  await assertFails(updateDoc(doc(db('pc'),'teams',id),{joinCode:'HACK22'}));
+});
+test('jednorazowy kod: po zatwierdzeniu nie da się go wykorzystać drugi raz ani skasować bez odłączenia',async()=>{
+  await requestPair();await approvePair();await assert.rejects(approvePair(),/INVALID_PAIR/);await assertFails(approvePair('bob'));
+  await assertFails(updateDoc(doc(db('alice'),'devicePairs',pairCode),{state:'approved',teamId:id,ownerUid:'alice',approvedAt:serverTimestamp()}));
+  await assertFails(deleteDoc(doc(db('pc'),'devicePairs',pairCode)));
+  assert.equal((await getDoc(doc(db('pc'),'devicePairs',pairCode))).data().ownerUid,'alice');
+});
+test('parowanie: pięć minut na zgodę i zakaz nowych sesji po zakończeniu wydarzenia',async()=>{
+  await requestPair();await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'devicePairs',pairCode),{createdAt:Timestamp.fromMillis(Date.now()-6*60000)}));
+  await assertFails(approvePair());await assertFails(getDoc(doc(db('bob'),'devicePairs',pairCode)));
+  await assertSucceeds(getDoc(doc(db('pc'),'devicePairs',pairCode)));
+  await requestPair('pc2','NEXT22AB');await phase('ended');await assertFails(approvePair('alice','NEXT22AB'));await assertFails(requestPair('pc3','LAST22AB'));
+});
+test('parowanie: jeden aktywny komputer na uczestnika; zastąpiony nie usuwa nowego powiązania',async()=>{
+  await requestPair();await approvePair();await requestPair('pc2','NEXT22AB');await approvePair('alice','NEXT22AB');
+  await assertFails(getDoc(doc(db('pc'),'teams',id)));await assertSucceeds(getDoc(doc(db('pc2'),'teams',id)));
+  await assertFails(deleteDoc(doc(db('pc'),'teams',id,'deviceOwners','alice')));
+  assert.equal((await getDoc(doc(db('alice'),'teams',id))).data().memberCount,2);
+});
+test('koniec sesji dodatkowego komputera usuwa tylko dostęp urządzenia, nie uczestnika i wynik',async()=>{
+  await requestPair();await approvePair();await flagBatch('pc','s1','FLAG_S1_TEST');
+  const d=db('pc'),b=writeBatch(d);b.delete(doc(d,'teams',id,'devices','pc'));b.delete(doc(d,'teams',id,'deviceOwners','alice'));b.delete(doc(d,'devicePairs',pairCode));await assertSucceeds(b.commit());
+  await assertFails(getDoc(doc(d,'teams',id)));
+  const t=(await getDoc(doc(db('alice'),'teams',id))).data();assert.equal(t.memberCount,2);assert.equal(t.unlocked.s1,true);
+  assert.equal((await getDoc(doc(db('alice'),'teams',id,'members','alice'))).exists(),true);
+});
+test('telefon opiekuna może odłączyć komputer; odejście opiekuna też odbiera dostęp',async()=>{
+  await requestPair();await approvePair();const d=db('alice'),b=writeBatch(d);
+  b.delete(doc(d,'teams',id,'devices','pc'));b.delete(doc(d,'teams',id,'deviceOwners','alice'));await assertSucceeds(b.commit());await assertFails(getDoc(doc(db('pc'),'teams',id)));
+  await requestPair('pc2','NEXT22AB');await approvePair('bob','NEXT22AB');await leave('bob');await assertFails(getDoc(doc(db('pc2'),'teams',id)));
+});
+test('komputer z wygasłą sesją nie czyta drużyny, nie zapisuje i nie przedłuża sobie dostępu',async()=>{
+  await requestPair();await approvePair();await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'teams',id,'devices','pc'),{expiresAt:Timestamp.fromMillis(Date.now()-1000)}));
+  await assertFails(getDoc(doc(db('pc'),'teams',id)));await assertFails(updateDoc(doc(db('pc'),'teams',id),{'soc.mail':true}));
+  await assertFails(updateDoc(doc(db('pc'),'teams',id,'devices','pc'),{expiresAt:Timestamp.fromMillis(Date.now()+3600000)}));
+  await assertSucceeds(deleteDoc(doc(db('pc'),'teams',id,'devices','pc')));
+});
+test('powiązania i kody nie są publiczne ani listowalne przez obcych; znany kod nie daje dostępu do drużyny',async()=>{
+  await requestPair();
+  for(const uid of [null,'stranger','org'])await assertFails(getDocs(collection(db(uid),'devicePairs')));
+  await assertFails(getDoc(doc(db(null),'devicePairs',pairCode)));await assertFails(getDoc(doc(db('pc'),'teams',id)));
+  await assertFails(getDocs(collection(db('pc'),'teams',id,'devices')));await approvePair();
+  await assertFails(getDoc(doc(db('stranger'),'devicePairs',pairCode)));await assertFails(getDocs(collection(db('pc'),'teams',id,'deviceOwners')));
+  await assertFails(getDoc(doc(db('pc'),'teams','EFGH')));
+});
+test('cofnięte urządzenie nie wraca przez parowanie; brak częściowego zatwierdzenia',async()=>{
+  await requestPair();await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'teams',id,'revoked','pc'),{at:Timestamp.now()}));
+  await assertFails(approvePair());assert.equal((await getDoc(doc(db('pc'),'devicePairs',pairCode))).data().state,'waiting');
+  assert.equal((await getDoc(doc(db('alice'),'teams',id,'devices','pc'))).exists(),false);
+});
+test('zgoda na urządzenie musi zapisać kod, dostęp i właściciela atomowo',async()=>{
+  await requestPair();const d=db('alice');
+  await assertFails(updateDoc(doc(d,'devicePairs',pairCode),{state:'approved',teamId:id,ownerUid:'alice',approvedAt:serverTimestamp()}));
+  await assertFails(setDoc(doc(d,'teams',id,'devices','pc'),{ownerUid:'alice',pairCode,createdAt:serverTimestamp(),expiresAt:Timestamp.fromMillis(Date.now()+3600000)}));
+  await assertFails(setDoc(doc(d,'teams',id,'deviceOwners','alice'),{deviceUid:'pc',updatedAt:serverTimestamp()}));
+});
+test('dwóch opiekunów zatwierdzających ten sam kod równocześnie przyznaje tylko jeden dostęp',async()=>{
+  await requestPair();const results=await Promise.allSettled([approvePair('alice'),approvePair('bob')]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const grant=(await getDoc(doc(db('pc'),'teams',id,'devices','pc'))).data();assert.ok(['alice','bob'].includes(grant.ownerUid));
+  assert.equal((await getDoc(doc(db('alice'),'teams',id))).data().memberCount,2);
+});
+test('dawny twórca jako sparowane urządzenie nie zarządza dołączaniem ani kolejnymi komputerami',async()=>{
+  await leave('alice');await requestPair('alice');await approvePair('bob');
+  await assertSucceeds(getDoc(doc(db('alice'),'teams',id)));
+  await assertFails(updateDoc(doc(db('alice'),'teams',id),{registrationOpen:false}));
+  await requestPair('pc2','NEXT22AB');await assertFails(approvePair('alice','NEXT22AB'));
+});

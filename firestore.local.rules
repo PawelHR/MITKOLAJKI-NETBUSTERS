@@ -5,7 +5,18 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     function admin() { return signed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function team(t) { return get(/databases/$(database)/documents/teams/$(t)).data; }
-    function member(t) { return signed() && exists(/databases/$(database)/documents/teams/$(t)/members/$(request.auth.uid)); }
+    function primary(t) { return signed() && exists(/databases/$(database)/documents/teams/$(t)/members/$(request.auth.uid)); }
+    function deviceAccess(t,uid,d) {
+      return d.expiresAt > request.time
+        && exists(/databases/$(database)/documents/teams/$(t)/members/$(d.ownerUid))
+        && !exists(/databases/$(database)/documents/teams/$(t)/revoked/$(uid))
+        && get(/databases/$(database)/documents/teams/$(t)/deviceOwners/$(d.ownerUid)).data.deviceUid == uid;
+    }
+    function paired(t) {
+      return signed() && exists(/databases/$(database)/documents/teams/$(t)/devices/$(request.auth.uid))
+        && deviceAccess(t,request.auth.uid,get(/databases/$(database)/documents/teams/$(t)/devices/$(request.auth.uid)).data);
+    }
+    function member(t) { return primary(t) || paired(t); }
     function config() { return get(/databases/$(database)/documents/config/main).data; }
     // Brak osobnego etapu rejestracji: drużyny i osoby dochodzą także w trakcie gry, aż do zakończenia wydarzenia.
     function joinable() { return config().phase != 'ended'; }
@@ -108,11 +119,33 @@ service cloud.firestore {
       let changed = next.diff(old).affectedKeys();
       return (admin() ? adminUpdate(t) : memberCountUpdate(t) || member(t) && (
         (playing() && (changed.hasOnly(['unlocked']) ? stationUpdate(t) : educationalUpdate()))
-        || (joinable() && old.createdBy == request.auth.uid && changed.size() > 0 && changed.hasOnly(['registrationOpen','joinCode'])
+        || (joinable() && primary(t) && old.createdBy == request.auth.uid && changed.size() > 0 && changed.hasOnly(['registrationOpen','joinCode'])
           && (next.get('joinCode','') == old.get('joinCode','') || linkedCode(t,next)))
       )) && validTeam(next);
     }
     match /stationFlags/{id} { allow read, write: if false; }
+    // Jednorazowy kod wyświetla komputer; zatwierdza go zwykły członek na swoim urządzeniu.
+    match /devicePairs/{code} {
+      allow get: if signed() && (resource.data.by == request.auth.uid
+        || (resource.data.state == 'waiting' && request.time < resource.data.createdAt + duration.value(5,'m'))
+        || (resource.data.get('ownerUid','') == request.auth.uid && primary(resource.data.teamId)));
+      allow list: if false;
+      allow create: if signed() && joinable() && code.matches('^[A-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['by','createdAt','state'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.createdAt == request.time
+        && request.resource.data.state == 'waiting';
+      allow update: if signed() && resource.data.state == 'waiting'
+        && request.time < resource.data.createdAt + duration.value(5,'m') && joinable()
+        && request.resource.data.keys().hasOnly(['by','createdAt','state','teamId','ownerUid','approvedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','teamId','ownerUid','approvedAt'])
+        && request.resource.data.state == 'approved' && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.approvedAt == request.time && primary(request.resource.data.teamId)
+        && getAfter(/databases/$(database)/documents/teams/$(request.resource.data.teamId)/devices/$(resource.data.by)).data.pairCode == code
+        && getAfter(/databases/$(database)/documents/teams/$(request.resource.data.teamId)/deviceOwners/$(request.auth.uid)).data.deviceUid == resource.data.by;
+      allow delete: if signed() && resource.data.by == request.auth.uid
+        && (resource.data.state == 'waiting'
+          || !existsAfter(/databases/$(database)/documents/teams/$(resource.data.teamId)/devices/$(request.auth.uid)));
+    }
     match /admins/{uid} {
       allow get: if signed() && request.auth.uid == uid;
       allow list, write: if false;
@@ -211,6 +244,34 @@ service cloud.firestore {
         allow delete: if admin() || (signed() && request.auth.uid == uid);
       }
       match /revoked/{uid} { allow read, write: if admin(); }
+      match /devices/{uid} {
+        allow get: if signed() && (request.auth.uid == uid || primary(t) || admin());
+        allow list: if primary(t) || admin();
+        allow create, update: if signed() && primary(t) && joinable() && uid != request.auth.uid
+          && request.resource.data.keys().hasOnly(['ownerUid','pairCode','createdAt','expiresAt'])
+          && request.resource.data.ownerUid == request.auth.uid && request.resource.data.createdAt == request.time
+          && request.resource.data.pairCode.matches('^[A-Z2-9]{8}$')
+          && !exists(/databases/$(database)/documents/teams/$(t)/members/$(uid))
+          && !exists(/databases/$(database)/documents/teams/$(t)/revoked/$(uid))
+          && get(/databases/$(database)/documents/devicePairs/$(request.resource.data.pairCode)).data.by == uid
+          && get(/databases/$(database)/documents/devicePairs/$(request.resource.data.pairCode)).data.state == 'waiting'
+          && request.resource.data.expiresAt == get(/databases/$(database)/documents/devicePairs/$(request.resource.data.pairCode)).data.createdAt + duration.value(60,'m')
+          && getAfter(/databases/$(database)/documents/devicePairs/$(request.resource.data.pairCode)).data.ownerUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/devicePairs/$(request.resource.data.pairCode)).data.teamId == t
+          && getAfter(/databases/$(database)/documents/teams/$(t)/deviceOwners/$(request.auth.uid)).data.deviceUid == uid;
+        allow delete: if signed() && (request.auth.uid == uid || admin() || (primary(t)
+          && (request.auth.uid == resource.data.ownerUid || get(/databases/$(database)/documents/teams/$(t)/deviceOwners/$(request.auth.uid)).data.deviceUid == uid)));
+      }
+      match /deviceOwners/{uid} {
+        allow get: if primary(t) || admin() || (signed() && resource.data.deviceUid == request.auth.uid);
+        allow list: if primary(t) || admin();
+        allow create, update: if signed() && request.auth.uid == uid && primary(t) && joinable()
+          && request.resource.data.keys().hasOnly(['deviceUid','updatedAt']) && request.resource.data.updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/teams/$(t)/devices/$(request.resource.data.deviceUid)).data.ownerUid == uid
+          && getAfter(/databases/$(database)/documents/teams/$(t)/devices/$(request.resource.data.deviceUid)).data.createdAt == request.time;
+        allow delete: if admin() || (signed() && ((request.auth.uid == uid && primary(t))
+          || (resource.data.deviceUid == request.auth.uid && !existsAfter(/databases/$(database)/documents/teams/$(t)/devices/$(request.auth.uid)))));
+      }
       match /awards/{id} {
         allow read: if admin() || member(t);
         allow create: if signed() && id in ['s1','s2','s3','s4']
