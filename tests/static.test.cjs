@@ -25,9 +25,9 @@ test('piaskownica bez pochodzenia rodzica i połączeń sieciowych; tylko flaga 
   assert.ok(!js.includes('const memory=new Map()'));
   assert.ok(js.includes('const roleClient=(${gameRoleClient.toString()})'));
 });
-test('reset obejmuje parametry, rolę, klawisze, poziom i gwiazdki',()=>{
-  const reset=js.slice(js.indexOf('   function reset(){'),js.indexOf('   function finish(){'));
-  for(const term of ['predkosc:4','grawitacja:0.5','klucze:0','poziom:1','keys={}','stars.clear()','roleClient.reset()','hintLvl=0'])assert.ok(reset.includes(term),term);
+test('reset hamowni obejmuje parametry, wynik, rolę, etap, naruszenia i tablicę',()=>{
+  const reset=js.slice(js.indexOf('  function reset(){'),js.indexOf('  function finish(){'));
+  for(const term of ['doladowanie:1.0','limitObrotow:6800','wynik:null','roleClient.reset()','stage = 0','hintLvl = 0','breaches.length = 0'])assert.ok(reset.includes(term),term);
 });
 test('jedna wersja Firebase SDK: aplikacja, service worker i testy',()=>{
   const versions=new Set([...html.matchAll(/gstatic\.com\/firebasejs\/([\d.]+)\//g)].map(m=>m[1]));

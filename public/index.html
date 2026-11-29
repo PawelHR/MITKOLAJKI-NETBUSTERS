@@ -132,14 +132,23 @@ td.num,th.num{text-align:right}
 .ord .otxt .why{display:block;margin-top:5px;font-size:.84rem;color:var(--muted)}
 .ord .oarr{display:flex;flex-direction:column;gap:3px}
 .ord .oarr .btn{min-height:26px;padding:1px 9px;font-size:.8rem}
-.mail{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.mline{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;font:400 .95rem/1.45 var(--f-body);color:var(--text);border-left:3px solid transparent}
-.mline:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-.mline.sel{background:color-mix(in srgb,var(--gold) 12%,var(--panel));border-left-color:var(--gold)}
-.mline.right{border-left-color:var(--ok)} .mline.wrong{border-left-color:var(--red)}
-.mline.mlink{color:#8fc1ff;text-decoration:underline;font-family:var(--f-mono);font-size:.85rem;overflow-wrap:anywhere}
-.mline.matt{font-family:var(--f-mono);font-size:.88rem}
-.mline .why{display:block;margin-top:6px;font:400 .85rem var(--f-body);color:var(--muted);text-decoration:none}
+.inbox{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.inbox-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--panel);border-left:3px solid transparent}
+.inbox-row:last-child{border-bottom:0}
+.inbox-row.open{border-left-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--panel))}
+.inbox-row:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.inbox-from{font:600 .9rem var(--f-body);color:var(--text)} .inbox-from small{font:500 .75rem var(--f-mono);color:var(--muted);margin-left:8px}
+.inbox-subj{grid-column:1;font-size:.88rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inbox-row .pill{grid-column:2;grid-row:1/3;align-self:center}
+.mailview{background:var(--night);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mailhead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.mailhead p{margin:0;overflow-wrap:anywhere} .mailhead .btn{align-self:flex-start;margin-top:8px}
+.mailsubj{font-weight:700;color:var(--gold)!important;margin-top:4px!important}
+.mailbody{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.mailbody p{margin:0;overflow-wrap:anywhere}
+.maillink{all:unset;cursor:pointer;color:#8fc1ff;text-decoration:underline;align-self:flex-start}
+.maillink:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mailatt{font-family:var(--f-mono);font-size:.88rem;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;align-self:flex-start;overflow-wrap:anywhere}
 .sql{font:600 .9rem/1.6 var(--f-mono);background:#060d18;border:1px solid var(--line);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);margin:0}
 .sql .sv{color:var(--gold)}
 .browser{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
@@ -226,16 +235,16 @@ let bootStarted=false;
 const STATION_PTS = 100;
 const STATION_MINUTES = 9; // blok 20 min: 1 min wstępu + 2 × 9 min + 1 min podsumowania
 const STATIONS = [
-  { id:"s1", nr:1, name:"Zhakuj grę", topic:"DevTools: nie ufaj przeglądarce", frag:"SANIE",
-    intro:'Na laptopie działa gra Grincha: przepaść, brak kluczy i meta tylko dla admina. W odizolowanej grze użyjcie F12. Na końcu trzeciego poziomu zobaczycie flagę — wpiszcie ją tutaj.',
-    story:"Gra ufała przeglądarce: siłę skoku, liczbę kluczy i rolę gracza trzymała u was. Każdą z tych rzeczy dało się zmienić w kilka sekund. Pierwszy fragment klucza odzyskany.",
+  { id:"s1", nr:1, name:"Cyberhamownia", topic:"DevTools: nie ufaj przeglądarce", frag:"SANIE",
+    intro:'Na laptopie stoi hamownia z prototypem na rolkach. Panel liczy moc, zapisuje rekordy stanowiska i ma panel diagnosty. Użyjcie F12, żeby pobić rekord mocy, podrobić rekord 0–100 i wejść do panelu diagnosty. Tam zobaczycie flagę — wpiszcie ją tutaj.',
+    story:"Panel hamowni ufał przeglądarce: parametry sterownika, wynik pomiaru i rolę trzymał u was. Każdą z tych rzeczy dało się zmienić w kilka sekund. Pierwszy fragment klucza odzyskany.",
     tips:["Wszystko, co działa w przeglądarce, użytkownik może podejrzeć i zmienić (F12).","Dlatego wynik, uprawnienia czy cenę w koszyku musi sprawdzać serwer, a nie przeglądarka."] },
   { id:"s2", nr:2, name:"Złam skarbiec", topic:"Symulator łamania haseł", frag:"ZORZA",
     intro:'Grinch zmienił hasło demonstracyjnego skarbca. Dobierzcie typ hasha, słownik i maskę. Symulator pokaże odzyskane hasło jako flagę — wpiszcie ją tutaj, aby zaliczyć lab.',
     story:"Skarbiec otwarty. Hasło administratora składało się z imienia renifera i daty. Takie hasła wpadają w kilka sekund. Drugi fragment klucza jest wasz.",
     tips:["Imiona, daty i nazwy drużyn to pierwsze, co sprawdza słownik.","Długa fraza z kilku losowych słów jest dużo mocniejsza niż krótkie „H@sło1!”.","Menedżer haseł pozwala mieć różne hasło do każdego konta."] },
   { id:"s3", nr:3, name:"Fałszywy Mikołaj", topic:"Śledztwo SOC: phishing, portal, logi, SIEM", frag:"KOMINEK", hasTask:true,
-    intro:'Rozpocznijcie śledztwo, zbadajcie maila, portal i logi. W czwartym zadaniu przeszukajcie North Pole SIEM na komputerze stacji i wpiszcie PIN zgłoszonego incydentu. Potem osobno ułóżcie reakcję. Dopiero wtedy dostaniecie flagę labu.',
+    intro:'Rozpocznijcie śledztwo, zbadajcie skrzynkę księgowej, portal i logi. W czwartym zadaniu przeszukajcie North Pole SIEM na komputerze stacji i wpiszcie PIN zgłoszonego incydentu. Potem osobno ułóżcie reakcję. Dopiero wtedy dostaniecie flagę labu.',
     story:"Mail przyszedł z podrobionym adresem do odpowiedzi, portal pokazywał cudze listy po zmianie numeru w adresie, a w logach widać, że Grinch zgadywał hasło admina przez 7 minut. Trzeci fragment klucza odzyskany.",
     tips:["Zanim klikniecie, sprawdźcie, kto naprawdę pisze i dokąd prowadzi link.","„Pilne!” i „do 17:00” to presja, która ma wyłączyć myślenie. Prośbę o pieniądze potwierdzajcie telefonicznie.","Jeśli po zmianie numeru w adresie widać cudze dane, to błąd strony. Zgłoście go, nie wykorzystujcie.","Setki nieudanych logowań z jednego adresu to atak. Dlatego konta blokują się po kilku próbach, a hasło admina musi być długie."] },
   { id:"s4", nr:4, name:"Biuro Grincha", topic:"Bezpieczeństwo fizyczne i Flipper Zero", frag:"RENIFER",
@@ -251,6 +260,7 @@ const SIDE = [
   { id:"p7", name:"Dziurawy panel elfów", max:30, short:"Zaloguj się do panelu bez hasła. Zobaczycie, czym jest SQL injection." },
   { id:"p10", name:"Przepełnienie sań", max:30, short:"Za długie imię kierowcy nadpisuje pamięć sań. Przejmijcie kurs — buffer overflow." },
   { id:"p11", name:"Agent Grincha", max:30, short:"Agent AI w stylu ARTEX szuka jednej dziury i wykrada konta. Załatajcie wszystko i ratujcie elfy po wycieku." },
+  { id:"p12", name:"Analiza incydentu", max:30, short:"5 zgłoszeń: rozpoznajcie złośliwe oprogramowanie i wybierzcie bezpieczną reakcję." },
 ];
 const visibleSide = () => SIDE.filter(s=>!s.hidden); // ukryte misje nie trafiają do listy ani liczników
 const TEAM_MAX = 4; // ten sam limit sprawdzają reguły Firestore (memberCount)
@@ -919,7 +929,7 @@ async function openSeal(material, blob){
 
 /* ---- stacja 3: wspólne dowody → SIEM (PIN) → reakcja → flaga labu 3 ---- */
 const S3_PARTS = [
-  { id:"mail", name:"Mail od „Mikołaja”", what:"Analiza phishingu", view:"s3mail" },
+  { id:"mail", name:"Skrzynka księgowej", what:"Analiza phishingu: 5 maili, nagłówki i prawdziwe adresy linków", view:"s3mail" },
   { id:"idor", name:"Portal prezentów", what:"Podglądanie cudzych danych", view:"s3idor" },
   { id:"logs", name:"Logi serwera", what:"Kto, kiedy i skąd się włamał", view:"s3logs" },
   { id:'triage', name:'North Pole SIEM', what:'Komputer stacji: przeszukanie zdarzeń, korelacja alertów i PIN incydentu', view:'s3soc' }
@@ -1061,47 +1071,79 @@ function renderS3Resp(){
     h("p",null,'Ułóżcie reakcję w kolejności dla tego scenariusza — przeciągajcie lub użyjcie strzałek. W realnym incydencie kolejność zależy od sytuacji, działania mogą biec równolegle, a dowody zabezpiecza się możliwie wcześnie.'), box);
 }
 
-/* zadanie 1: analiza maila */
-const MAIL = [
-  { id:"from",   t:"Od: Mikołaj <mikolaj@fabryka-mikolaja.pl>" },
-  { id:"reply",  t:"Odpowiedz do: mikolaj.pilne@poczta-biegun.top", why:"Odpowiedź poszłaby na zupełnie inny adres niż nadawca." },
-  { id:"subj",   t:"Temat: PILNE!!! Przelew na prezenty do 17:00", why:"Presja czasu i wykrzykniki mają wyłączyć myślenie." },
-  { id:"greet",  t:"Cześć Basiu," },
-  { id:"body",   t:"Jestem na spotkaniu z reniferami i nie mogę rozmawiać. Zatwierdź dziś przelew 48 000 zł dla nowego dostawcy pierników. Nikomu o tym nie mów.", why:"Nietypowa prośba o pieniądze, „nie mogę rozmawiać” i „nikomu nie mów”. To klasyczne oszustwo „na prezesa”." },
-  { id:"link",   t:"[ Zatwierdź przelew ] → fabryka-mikolaja.pl.zatwierdz-przelew.top/login", why:"Prawdziwa domena to zatwierdz-przelew.top. „fabryka-mikolaja.pl” jest tylko ozdobą na początku." },
-  { id:"att",    t:"📎 Faktura_pierniki.pdf.exe", why:"Podwójne rozszerzenie: to program udający PDF." },
-  { id:"sig",    t:"Pozdrawiam, Mikołaj · Biegun Północny" }
+/* zadanie 1: skrzynka księgowej — kilka maili, nagłówki i prawdziwe adresy linków */
+const INBOX = [
+  { id:'ceo', from:'Mikołaj', addr:'mikolaj@fabryka-mikolaja.pl', time:'08:12', subj:'PILNE!!! Przelew na prezenty do 17:00',
+    body:['Cześć Basiu,','Jestem na spotkaniu z reniferami i nie mogę rozmawiać. Zatwierdź dziś przelew 48 000 zł dla nowego dostawcy pierników. Nikomu o tym nie mów.','Pozdrawiam, Mikołaj'],
+    link:{text:'Zatwierdź przelew',url:'https://fabryka-mikolaja.pl.zatwierdz-przelew.top/login'}, att:'Faktura_pierniki.pdf.exe',
+    headers:['From: Mikołaj <mikolaj@fabryka-mikolaja.pl>','Reply-To: mikolaj.pilne@poczta-biegun.top','Return-Path: <bounce@poczta-biegun.top>','SPF: FAIL (poczta-biegun.top nie może wysyłać jako fabryka-mikolaja.pl)','DKIM: brak podpisu'],
+    bad:true, flags:['Odpowiedź poszłaby na inny adres (Reply-To), a SPF nie przechodzi: ktoś podszywa się pod Mikołaja.','Presja czasu, „nie mogę rozmawiać” i „nikomu nie mów” to oszustwo „na prezesa”.','Link prowadzi do domeny zatwierdz-przelew.top, a załącznik .pdf.exe to program udający PDF.'] },
+  { id:'sign', from:'eSign · powiadomienia', addr:'notifications@esign-fabryka-docs.pl', time:'09:40', subj:'Podpisz dokument: aneks do umowy z dostawcą #KR/2291',
+    body:['Szanowny Pracowniku,','Dostawca Renifery Północ Sp. z o.o. oczekuje na podpis aneksu do umowy. Dokument wymaga Twojej akceptacji do końca dnia roboczego.','Po podpisaniu system zaktualizuje status wniosku automatycznie.','eSign Notifications'],
+    link:{text:'Otwórz i podpisz dokument',url:'https://esign-fabryka-docs.pl/sign/KR2291'},
+    headers:['From: eSign <notifications@esign-fabryka-docs.pl>','Return-Path: <bounce@esign-fabryka-docs.pl>','SPF: pass (esign-fabryka-docs.pl)','DKIM: pass (d=esign-fabryka-docs.pl)'],
+    bad:true, flags:['Firma nie korzysta z domeny esign-fabryka-docs.pl. Nazwa tylko udaje coś firmowego.','SPF i DKIM „pass” mówią jedynie, że mail wysłała ta domena. Oszust może mieć własną domenę z poprawnymi nagłówkami.','Ogólne „Szanowny Pracowniku” i termin „do końca dnia” mają przyspieszyć kliknięcie.'] },
+  { id:'it', from:'Dział IT', addr:'it@fabryka-mikolaja.pl', time:'10:05', subj:'Przerwa w systemie magazynu w sobotę 22:00–23:00',
+    body:['Cześć,','w sobotę między 22:00 a 23:00 aktualizujemy system magazynu. W tym czasie nie da się wystawiać listów przewozowych.','Nic nie musisz robić. Pytania: telefon wewnętrzny 214.','Zespół IT'],
+    headers:['From: Dział IT <it@fabryka-mikolaja.pl>','Return-Path: <it@fabryka-mikolaja.pl>','SPF: pass (fabryka-mikolaja.pl)','DKIM: pass (d=fabryka-mikolaja.pl)'],
+    bad:false, flags:['Firmowa domena i zgodne nagłówki.','Brak linku, załącznika i prośby o dane. To tylko informacja.','Kontakt przez znany numer wewnętrzny.'] },
+  { id:'pass', from:'Dział IT', addr:'it-support@fabryka-mikolaja-helpdesk.com', time:'11:31', subj:'Twoje hasło do poczty wygasa dziś',
+    body:['Twoje hasło do poczty wygasa za 2 godziny.','Aby zachować obecne hasło i uniknąć blokady skrzynki, potwierdź je poniżej.','Helpdesk'],
+    link:{text:'Zachowaj obecne hasło',url:'https://fabryka-mikolaja-helpdesk.com/poczta/keep-password'},
+    headers:['From: Dział IT <it-support@fabryka-mikolaja-helpdesk.com>','Return-Path: <it-support@fabryka-mikolaja-helpdesk.com>','SPF: pass (fabryka-mikolaja-helpdesk.com)','DKIM: brak podpisu'],
+    bad:true, flags:['Nazwa nadawcy to „Dział IT”, ale adres jest z obcej domeny fabryka-mikolaja-helpdesk.com.','Nikt nie „potwierdza” hasła mailem. Strona z linku przejęłaby je od razu.','Groźba blokady za 2 godziny to presja czasu.'] },
+  { id:'inv', from:'Piernikarnia Polarna · faktury', addr:'faktury@piernikarnia-polarna.pl', time:'12:47', subj:'Faktura FV/11/2026 za listopad',
+    body:['Dzień dobry,','w załączniku faktura za listopadową dostawę pierników do zamówienia ZAM/1187.','Termin płatności: 14 dni, na rachunek z umowy.','Pozdrawiamy, Piernikarnia Polarna'],
+    att:'FV_11_2026.pdf', note:'Stały dostawca z książki adresowej. Zamówienie ZAM/1187 istnieje w systemie.',
+    headers:['From: Piernikarnia Polarna <faktury@piernikarnia-polarna.pl>','Return-Path: <faktury@piernikarnia-polarna.pl>','SPF: pass (piernikarnia-polarna.pl)','DKIM: pass (d=piernikarnia-polarna.pl)'],
+    bad:false, flags:['Znany dostawca i faktura do istniejącego zamówienia.','Płatność na rachunek z umowy, a nie na „nowy numer konta”.','Zwykły PDF, bez podwójnego rozszerzenia i bez linku.'] }
 ];
 let mailFails = 0;
 function renderS3Mail(){
-  const sel = {}; const res = h("div",{class:"stack"});
-  const box = h("div",{class:"stack"});
-  // Dydaktyczne sprawdzenie na kliencie; po całej sprawie uczestnik wpisuje flagę.
-  const draw = (checked, ok) => {
-    const n = Object.values(sel).filter(Boolean).length;
-    box.replaceChildren(
-      h("div",{class:"mail"}, MAIL.map(m=>{
-        let cls = "mline" + (m.id==="link" ? " mlink" : "") + (m.id==="att" ? " matt" : "");
-        if (sel[m.id]) cls += " sel";
-        if (checked && ok && sel[m.id]) cls += " right";
-        return h("button",{class:cls,"aria-pressed":String(!!sel[m.id]),disabled:checked && ok,onclick:()=>{ sel[m.id] = !sel[m.id]; draw(false); }}, m.t,
-          checked && ok && sel[m.id] && m.why ? h("span",{class:"why"}, m.why) : null);
-      })),
-      h("p",{class:"muted small"},"Zaznaczonych: " + n + " · podejrzanych elementów jest 5."),
-      checked && ok ? h("div",{class:"msg good"},"Wszystkie sygnały ostrzegawcze znalezione.")
-      : h("div",{class:"stack"},
-          checked ? h("div",{class:"msg err"}, n !== 5 ? "Zaznaczcie dokładnie 5 elementów." : "Jeszcze nie. Co najmniej jeden zaznaczony element jest w porządku, a jakiś podejrzany został pominięty.") : null,
-          checked && mailFails >= 2 ? h("div",{class:"msg"},"Podpowiedź: sprawdźcie, dokąd poszłaby odpowiedź, jak brzmi temat, o co prosi treść, dokąd prowadzi przycisk i czym jest załącznik.") : null,
-          h("button",{class:"btn",onclick:async ()=>{
-            const key = MAIL.filter(m=>sel[m.id]).map(m=>m.id).sort().join(",");
-            const frag = key === 'att,body,link,reply,subj';
-            if (frag){ draw(true, true); s3Done("mail", res, frag); } else { mailFails++; draw(true, false); }
-          }},"Sprawdź")),
+  const verdict = {}, wrong = {}, showHead = {}, showUrl = {};
+  let open = INBOX[0].id;
+  const box = h('div',{class:'stack'}), res = h('div',{class:'stack'});
+  const draw = () => {
+    const m = INBOX.find(x=>x.id===open), v = verdict[m.id];
+    const done = INBOX.every(x=>verdict[x.id]);
+    replaceContent(box,
+      h('div',{class:'inbox'}, INBOX.map(x=>h('button',{class:'inbox-row'+(x.id===open?' open':''),'aria-pressed':String(x.id===open),onclick:()=>{open=x.id;draw();}},
+        h('span',{class:'inbox-from'},x.from,h('small',null,x.time)), h('span',{class:'inbox-subj'},x.subj),
+        verdict[x.id] ? h('span',{class:'pill '+(x.bad?'lock':'ok')}, x.bad?'phishing':'wiarygodny') : h('span',{class:'pill'},'nieocenione')))),
+      h('article',{class:'mailview'},
+        h('div',{class:'mailhead'},
+          h('p',{class:'mono small'},h('span',{class:'muted'},'Od: '),m.from+' <'+m.addr+'>'),
+          h('p',{class:'mono small'},h('span',{class:'muted'},'Data: '),'dziś, '+m.time),
+          h('p',{class:'mailsubj'},m.subj),
+          h('button',{class:'btn sm ghost',onclick:()=>{showHead[m.id]=!showHead[m.id];draw();}},showHead[m.id]?'Ukryj nagłówki':'Pokaż nagłówki'),
+          showHead[m.id] ? h('pre',{class:'sql'},m.headers.join('\n')) : null),
+        h('div',{class:'mailbody'}, m.body.map(t=>h('p',null,t)),
+          m.link ? h('div',{class:'stack',style:'gap:6px'},
+            h('button',{class:'maillink',onclick:()=>{showUrl[m.id]=true;draw();}},m.link.text),
+            showUrl[m.id] ? h('p',{class:'mono small'},h('span',{class:'muted'},'Prawdziwy adres linku: '),m.link.url)
+              : h('p',{class:'muted small'},'Dotknijcie linku, aby zobaczyć, dokąd naprawdę prowadzi. Nic się nie otworzy.')) : null,
+          m.att ? h('p',{class:'mailatt'},'📎 '+m.att) : null,
+          m.note ? h('p',{class:'muted small'},'ℹ️ '+m.note) : null)),
+      v ? h('div',{class:'msg good'},h('b',null,(m.bad?'Phishing':'Wiarygodny')+' — dobrze. '),h('ul',{class:'tips'},m.flags.map(f=>h('li',null,f))))
+        : h('div',{class:'stack',style:'gap:8px'},
+            wrong[m.id] ? h('div',{class:'msg err'},'Nie. Sprawdźcie jeszcze raz: kto naprawdę wysłał (adres i nagłówki), dokąd prowadzi link, czy jest presja czasu i nietypowa prośba.') : null,
+            h('div',{class:'row'},
+              h('button',{class:'btn red',onclick:()=>judge(m,true)},'🎣 To phishing'),
+              h('button',{class:'btn',onclick:()=>judge(m,false)},'✅ Wiarygodny'))),
+      h('p',{class:'muted small'},'Ocenione: '+INBOX.filter(x=>verdict[x.id]).length+'/'+INBOX.length+'. Zaliczenie po poprawnej ocenie wszystkich maili.'),
+      done ? h('div',{class:'msg good'},'Skrzynka przeanalizowana: 3 maile phishingowe, 2 wiarygodne.') : null,
       res);
   };
-  put(s3Back(), h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Zadanie 1 · analiza phishingu"), h("h1",null,"Mail od „Mikołaja”")),
-    h("p",null,"Ten mail dostała księgowa Basia, zanim zatwierdziła przelew. Dotknijcie każdego elementu, który powinien ją zaniepokoić, i kliknijcie „Sprawdź”."), box);
-  draw(false);
+  const judge = (m, saysBad) => {
+    if (saysBad === m.bad){ verdict[m.id] = true; wrong[m.id] = false;
+      const next = INBOX.find(x=>!verdict[x.id]);
+      draw();
+      if (!next) s3Done('mail', res);
+    } else { wrong[m.id] = true; mailFails++; draw(); }
+  };
+  put(s3Back(), h('div',{class:'stack',style:'gap:4px'}, h('span',{class:'eyebrow'},'Zadanie 1 · analiza phishingu'), h('h1',null,'Skrzynka księgowej Basi')),
+    h('p',null,'Zanim Basia zatwierdziła przelew, w jej skrzynce było 5 maili. Otwórzcie każdy, sprawdźcie nadawcę, nagłówki i prawdziwy adres linku. Potem oceńcie: phishing czy wiarygodny?'), box);
+  draw();
 }
 
 /* zadanie 2: portal prezentów (IDOR) */
@@ -1226,7 +1268,7 @@ async function finishSide(id, container, value){
 function renderSide(id){
   if(!visibleSide().some(s=>s.id===id)){view={type:'home'};return renderHome();}
   if ((S.team.side||{})[id]) return sideShell(id, doneCard(id));
-  const task=({ p1:sideSwipe, p2:sidePass, p3:sideCipher, p6:sideBot, p7:sideSqli, p10:sideOverflow, p11:sideAgent })[id];
+  const task=({ p1:sideSwipe, p2:sidePass, p3:sideCipher, p6:sideBot, p7:sideSqli, p10:sideOverflow, p11:sideAgent, p12:sideMalware })[id];
   if(!task){view={type:'home'};return renderHome();}task(id);
 }
 
@@ -1531,6 +1573,78 @@ function sideOverflow(id){
     h('div',{class:'row'}, h('button',{class:'btn',type:'submit'},'Uruchom sanie'), hintBtn), hintBox);
   sideShell(id, h('p',null,'Grinch chce przekierować sanie do swojej jaskini. Panel startowy przyjmuje tylko imię kierowcy… ale nie sprawdza jego długości. Przejmijcie kurs: zostańcie adminem i ustawcie cel GRINCH.'),
     form, res, h('p',{class:'muted small'},'Symulacja w przeglądarce: niczego nie uruchamiamy, tylko pokazujemy pamięć.'));
+  draw();
+}
+
+/* zadanie poboczne p12: "Analiza incydentu" — rozpoznaj typ złośliwego oprogramowania i wybierz bezpieczną reakcję.
+   Tylko opisy objawów: nic nie jest pobierane ani uruchamiane. */
+const MALWARE = [
+  { name:'Darmowa wersja gry', icon:'🎮',
+    sym:['Ktoś pobrał z forum „crack” płatnej gry.','Od tamtej pory wentylator wyje, nawet gdy komputer nic nie robi.','Menedżer zadań: nieznany proces zużywa 95% karty graficznej.'],
+    type:'Koparka kryptowalut ukryta w trojanie', types:['Koparka kryptowalut ukryta w trojanie','Ransomware','Sterownik karty graficznej','Zapora sieciowa'],
+    whyType:'„Darmowy” crack był koniem trojańskim. Ukryty program kopie kryptowaluty na cudzym sprzęcie i prądzie.',
+    act:'Odłączyć od sieci, usunąć crack, przeskanować system, a hasła zmienić z innego urządzenia',
+    acts:['Odłączyć od sieci, usunąć crack, przeskanować system, a hasła zmienić z innego urządzenia','Wyłączyć antywirusa, żeby gra chodziła płynniej','Nic nie robić, skoro gra działa'],
+    whyAct:'Trojan mógł przynieść też inne programy, dlatego po usunięciu skanujemy cały system i zmieniamy hasła.' },
+  { name:'„Zobacz moją grę”', icon:'💬',
+    sym:['Kolega z Discorda wysłał plik „MojaGra_beta.zip” z prośbą o test.','Po uruchomieniu nic się nie pokazało.','Rano konto na Discordzie i Steamie wysyła spam do znajomych.'],
+    type:'Infostealer: kradnie hasła i sesje z przeglądarki', types:['Infostealer: kradnie hasła i sesje z przeglądarki','Adware','Robak USB','Aktualizacja systemu'],
+    whyType:'Stealer kopiuje zapisane hasła i ciasteczka sesji. Dzięki sesjom złodziej wchodzi na konta nawet bez hasła.',
+    act:'Z czystego urządzenia zmienić hasła, wylogować wszystkie sesje, włączyć 2FA, potem wyczyścić komputer',
+    acts:['Z czystego urządzenia zmienić hasła, wylogować wszystkie sesje, włączyć 2FA, potem wyczyścić komputer','Usunąć plik i zapomnieć o sprawie','Przesłać plik kolejnym znajomym, żeby sprawdzili'],
+    whyAct:'Samo usunięcie pliku nie unieważnia skradzionych sesji. Trzeba wylogować wszędzie i zmienić hasła na czystym sprzęcie.' },
+  { name:'Zaszyfrowane pliki', icon:'🔒',
+    sym:['Wszystkie dokumenty mają rozszerzenie .locked i nie dają się otworzyć.','Na pulpicie jest plik CZYTAJ_MNIE.txt z żądaniem zapłaty w kryptowalucie.','Na dysku sieciowym klasy pliki też zaczynają się zmieniać.'],
+    type:'Ransomware', types:['Ransomware','Spyware','Keylogger','Uszkodzony dysk'],
+    whyType:'Ransomware szyfruje pliki i żąda okupu. Często próbuje dostać się też do dysków sieciowych.',
+    act:'Natychmiast odłączyć od sieci, nie płacić, zgłosić administratorowi i odtworzyć pliki z kopii zapasowej',
+    acts:['Natychmiast odłączyć od sieci, nie płacić, zgłosić administratorowi i odtworzyć pliki z kopii zapasowej','Zapłacić okup, bo tak będzie najszybciej','Restartować komputer, aż pliki wrócą'],
+    whyAct:'Odłączenie zatrzymuje szyfrowanie dysku sieciowego. Zapłata nie gwarantuje odzyskania plików, a kopia zapasowa tak.' },
+  { name:'Śledzenie użytkownika', icon:'👁️',
+    sym:['Komputer działa nieco wolniej bez wyraźnej przyczyny.','Program ochronny wykrył aplikację, która zbiera historię przeglądania i dane o aktywności.','Użytkownik nie pamięta, żeby instalował taki program.'],
+    type:'Spyware', types:['Spyware','Ransomware','Zapora sieciowa','Sterownik'],
+    whyType:'Spyware po cichu zbiera dane o użytkowniku i wysyła je dalej.',
+    act:'Usunąć program, sprawdzić rozszerzenia przeglądarki i uprawnienia aplikacji, zmienić hasła',
+    acts:['Usunąć program, sprawdzić rozszerzenia przeglądarki i uprawnienia aplikacji, zmienić hasła','Zostawić, skoro niczego nie psuje','Wyłączyć program ochronny, bo spowalnia komputer'],
+    whyAct:'Spyware często wraca przez rozszerzenie przeglądarki albo drugą aplikację. Sprawdzamy oba miejsca.' },
+  { name:'Nocna poczta', icon:'📨',
+    sym:['Dostawca internetu blokuje szkole wysyłkę maili.','Logi pokazują, że jeden komputer w nocy wysłał 40 000 wiadomości.','Nikt wtedy z niego nie korzystał.'],
+    type:'Bot w botnecie sterowanym przez przestępców', types:['Bot w botnecie sterowanym przez przestępców','Adware','Spyware','Aktualizacja programu pocztowego'],
+    whyType:'Przejęty komputer wykonuje polecenia z serwera przestępców: wysyła spam albo atakuje inne serwery.',
+    act:'Odizolować komputer, zgłosić administratorowi, wyczyścić albo przeinstalować system',
+    acts:['Odizolować komputer, zgłosić administratorowi, wyczyścić albo przeinstalować system','Wyłączyć tylko program pocztowy','Poczekać, aż dostawca sam odblokuje wysyłkę'],
+    whyAct:'Bot działa niezależnie od programu pocztowego. Komputer trzeba odciąć i oczyścić.' }
+];
+function sideMalware(id){
+  let i = 0, score = 0, pickedType = null, pickedAct = null;
+  const box = h('div',{class:'stack'});
+  const shuffleFor = (arr, seed) => { const n=arr.length, m=n===4?3:2; return arr.map((t,k)=>({t,k:(k*m+seed)%n})).sort((a,b)=>a.k-b.k).map(x=>x.t); };
+  const draw = () => {
+    if (i >= MALWARE.length){
+      if (score >= 8){ const c = h('div'); replaceContent(box, h('div',{class:'msg good'},'Poprawne odpowiedzi: '+score+'/10. Incydenty przeanalizowane.'),
+          h('section',{class:'card'},h('h3',null,'Zasady na każdy incydent'),h('ul',{class:'tips'},
+            h('li',null,'Najpierw odetnij: odłącz zainfekowany sprzęt od sieci.'),
+            h('li',null,'Hasła zmieniaj z czystego urządzenia, nie z zainfekowanego.'),
+            h('li',null,'Zgłoś administratorowi. Nie płać okupu i nie „testuj” plików na sobie ani znajomych.'),
+            h('li',null,'Kopia zapasowa trzymana osobno ratuje przed ransomware.'))), c); finishSide(id, c); }
+      else replaceContent(box, h('div',{class:'msg err'},'Poprawne odpowiedzi: '+score+'/10. Potrzeba co najmniej 8.'), h('button',{class:'btn',onclick:()=>sideMalware(id)},'Jeszcze raz'));
+      return;
+    }
+    const c = MALWARE[i];
+    const types = shuffleFor(c.types, i+2), acts = shuffleFor(c.acts, i+1);
+    replaceContent(box,
+      h('div',{class:'spread'},h('span',{class:'eyebrow'},'Przypadek '+(i+1)+'/'+MALWARE.length),h('span',{class:'pill'},'Wynik '+score+'/10')),
+      h('section',{class:'card'},h('h3',null,c.icon+' '+c.name),h('ul',{class:'tips'},c.sym.map(t=>h('li',null,t)))),
+      h('section',{class:'card stack',style:'gap:8px'},h('p',null,h('b',null,'1. Co to jest?')),
+        types.map(t=>h('button',{class:'opt'+(pickedType!==null&&t===c.type?' right':'')+(pickedType===t&&t!==c.type?' wrong':''),disabled:pickedType!==null,onclick:()=>{pickedType=t;if(t===c.type)score++;draw();}},t)),
+        pickedType!==null ? h('div',{class:'msg '+(pickedType===c.type?'good':'err')},(pickedType===c.type?'Tak. ':'Nie — to '+c.type.toLowerCase()+'. ')+c.whyType) : null),
+      pickedType!==null ? h('section',{class:'card stack',style:'gap:8px'},h('p',null,h('b',null,'2. Najbezpieczniejsza reakcja?')),
+        acts.map(t=>h('button',{class:'opt'+(pickedAct!==null&&t===c.act?' right':'')+(pickedAct===t&&t!==c.act?' wrong':''),disabled:pickedAct!==null,onclick:()=>{pickedAct=t;if(t===c.act)score++;draw();}},t)),
+        pickedAct!==null ? h('div',{class:'msg '+(pickedAct===c.act?'good':'err')},(pickedAct===c.act?'Tak. ':'Nie. ')+c.whyAct) : null) : null,
+      pickedAct!==null ? h('button',{class:'btn',onclick:()=>{i++;pickedType=pickedAct=null;draw();}},i+1<MALWARE.length?'Następny przypadek':'Pokaż wynik') : null,
+      h('p',{class:'muted small'},'🛈 Nie uruchamiaj prawdziwych podejrzanych plików, żeby „sprawdzić”. Tutaj nic nie jest pobierane ani uruchamiane.'));
+  };
+  sideShell(id, h('p',null,'Jesteście zespołem reagowania na incydenty. W pięciu zgłoszeniach rozpoznajcie złośliwe oprogramowanie i wybierzcie najbezpieczniejszą reakcję.'), box);
   draw();
 }
 
@@ -2395,13 +2509,13 @@ function renderDoor(){
   put(doorRoot);
 }
 
-/* ===================== STACJA 1: GRA DO ZHAKOWANIA (#gra) =====================
-   Gra „Skok Mikołaja” na laptopy. Celowo nie da się jej przejść uczciwie.
-   Uczniowie otwierają DevTools (F12) i zmieniają stan gry trzymany w przeglądarce:
-   1) zmienna gra.silaSkoku, 2) gra.klucze, 3) rola w localStorage.
-   Lekcja: wszystkiego, co jest w przeglądarce, nie wolno traktować jako zaufanego. */
+/* ===================== STACJA 1: CYBERHAMOWNIA (#gra) =====================
+   Prototyp na hamowni podwoziowej. Panel celowo ufa przeglądarce:
+   1) parametr sterownika gra.doladowanie, 2) wynik gra.wynik, z którego panel zapisuje rekord,
+   3) rola w localStorage (mechanik → diagnosta).
+   Lekcja: wyniku i uprawnień nie wolno sprawdzać tylko w przeglądarce. */
 let gameRoot = null, gameRaf = null, gameKeyDown = null, gameKeyUp = null, gameBridgeCleanup = null;
-function readGameRole(){ return ls.get('rola')==='admin'?'admin':'elf'; }
+function readGameRole(){ return ls.get('rola')==='diagnosta'?'diagnosta':'mechanik'; }
 function bridgeGameRole(frame){
   // Jedyny odczyt dla gry: jawny rekwizyt „rola”. Nigdy dowolny klucz, Auth lub Firebase.
   ls.set('rola',readGameRole());
@@ -2412,7 +2526,7 @@ function bridgeGameRole(frame){
   };
   const reset=e=>{
     if(e.source!==frame.contentWindow||!e.data||e.data.type!=='biegun-game-reset-role'||Object.keys(e.data).length!==1)return;
-    ls.set('rola','elf');sync(true); // ramka może tylko zresetować demonstracyjną rolę
+    ls.set('rola','mechanik');sync(true); // ramka może tylko zresetować demonstracyjną rolę
   };
   const load=()=>sync(true),storage=e=>{if(e.key==='rola'||e.key===null)sync(false);};
   frame.addEventListener('load',load);window.addEventListener('message',reset);window.addEventListener('storage',storage);
@@ -2424,11 +2538,11 @@ function bridgeGameRole(frame){
   window.addEventListener('pagehide',cleanup);sync(true);return cleanup;
 }
 function gameRoleClient(initialRole){
-  let value=initialRole==='admin'?'admin':'elf';
+  let value=initialRole==='diagnosta'?'diagnosta':'mechanik';
   window.addEventListener('message',e=>{
-    if(e.source===parent&&e.data?.type==='biegun-game-role'&&Object.keys(e.data).length===2&&['elf','admin'].includes(e.data.role))value=e.data.role;
+    if(e.source===parent&&e.data?.type==='biegun-game-role'&&Object.keys(e.data).length===2&&['mechanik','diagnosta'].includes(e.data.role))value=e.data.role;
   });
-  return {read:()=>value,reset:()=>{value='elf';parent.postMessage({type:'biegun-game-reset-role'},'*');}};
+  return {read:()=>value,reset:()=>{value='mechanik';parent.postMessage({type:'biegun-game-reset-role'},'*');}};
 }
 function renderGame(){
   app.className='wrap wide';
@@ -2436,12 +2550,13 @@ function renderGame(){
   stopGame();
   // Opaque origin: bez allow-same-origin. Brak dostępu do sesji/Auth/storage rodzica.
   // Kanał przekazuje wyłącznie rolę ćwiczenia i jej reset; nigdy wyniki lub uprawnienia.
-  const frame=h('iframe',{title:'Odizolowany Skok Mikołaja',sandbox:'allow-scripts',style:'width:100%;height:1100px;border:0;border-radius:12px'});
+  const frame=h('iframe',{title:'Odizolowana Cyberhamownia',sandbox:'allow-scripts',style:'width:100%;height:1250px;border:0;border-radius:12px'});
   const style=document.querySelector('style').textContent;
   const script=`const STATION_FLAGS=${JSON.stringify({s1:STATION_FLAGS.s1})}; const roleClient=(${gameRoleClient.toString()})(${JSON.stringify(readGameRole())});
     const app=document.getElementById('app'); const put=(...n)=>app.replaceChildren(...n.flat(Infinity).filter(Boolean));
     let gameRoot=null,gameRaf=null,gameKeyDown=null,gameKeyUp=null,gameBridgeCleanup=null;
-    ${h.toString()} ${flagCard.toString()} ${stopGame.toString()} ${gameJumpSpeed.toString()} ${renderVulnerableGame.toString()} renderVulnerableGame();`;
+    const DYNO=${JSON.stringify(DYNO)};
+    ${h.toString()} ${flagCard.toString()} ${stopGame.toString()} ${dynoSim.toString()} ${renderVulnerableGame.toString()} renderVulnerableGame();`;
   frame.srcdoc='<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; connect-src \'none\'; form-action \'none\'"><style>'+style+'</style><div id="app" class="wrap wide"></div><script>'+script+'<'+ '/script></html>';
   put(h('a',{href:'#',class:'back'},'← Terminal'),frame);
@@ -2454,183 +2569,263 @@ function stopGame(){
   if (gameKeyUp) window.removeEventListener("keyup", gameKeyUp);
   gameKeyDown = gameKeyUp = null; gameRoot = null;
 }
-function gameJumpSpeed(strength,gravity,clearance){
-  // Ograniczamy wysokość, nie uczenie się zmiany zmiennej. Także 100 nie wyrzuci postaci poza planszę.
-  return Math.min(Math.max(0,Number(strength)||0),Math.sqrt(2*gravity*Math.max(0,clearance)));
+// Rekordy stanowiska: moc da się pobić tylko tuningiem, czasu 0–100 nie da się pobić uczciwie (limit przyczepności rolek).
+const DYNO = { recordKm:412, recordTime:2.4, minTime:3.0, team:'GR1NCH Motorsport', runMs:4200 };
+function dynoSim(boost, limit){
+  // Model 2.0 turbo: krzywa momentu od obrotów; doładowanie mnoży moment. Moc [KM] = Nm · obr/min / 9549 · 1,36.
+  const b=Math.max(0.3,Math.min(Number(boost)||0,6)), lim=Math.max(3000,Math.min(Math.round(Number(limit)||0),12000));
+  const pts=[];
+  for(let rpm=1000;rpm<=lim;rpm+=250){
+    const shape=rpm<3000?0.55+0.45*(rpm-1000)/2000:rpm<=5200?1:Math.max(0.15,1-(rpm-5200)/3800);
+    const nm=300*shape*b;
+    pts.push({rpm,nm:Math.round(nm),km:Math.round(nm*rpm/9549*1.36)});
+  }
+  const peak=pts.reduce((a,p)=>p.km>a.km?p:a,pts[0]);
+  const raw=7.9*Math.pow(190/Math.max(peak.km,1),0.6);
+  const czas=Math.round(Math.max(DYNO.minTime,raw)*10)/10;
+  return {pts,moc:peak.km,nm:Math.max(...pts.map(p=>p.nm)),rpmMocy:peak.rpm,czas,grip:raw<DYNO.minTime,temp:Math.round(88+22*(b-1)+Math.max(0,(lim-6800)/150)),b,lim};
 }
 function renderVulnerableGame(){
   app.className = "wrap wide";
   if (gameRoot && app.contains(gameRoot)) return;
   stopGame();
-  const W = 960, H = 400, GROUND = 330, CEILING = 8, PW = 34, PH = 34, FLAG = 905;
-  const LV = [
-    { name:"Poziom 1 · Za szeroka przepaść", gaps:[[400,620]],
-      goal:"Dojdźcie do flagi 🏁. Problem: przepaść jest za szeroka na zwykły skok.",
-      hints:['Trop: skok jest za słaby. Kto ustala jego siłę?',"Narzędzie: F12 → Console (Konsola). Na górnym pasku konsoli kliknijcie listę z napisem top i wybierzcie about:srcdoc — to okno z grą.",
-             "W konsoli wpiszcie: gra.silaSkoku = 18 i naciśnijcie Enter. Potem kliknijcie grę i skoczcie blisko krawędzi przepaści (↑ albo spacja), trzymając strzałkę →."] },
-    { name:"Poziom 2 · Brama na 3 klucze", gaps:[[300,370]], key:520, wall:720,
-      goal:"Brama 🔒 otwiera się przy 3 kluczach. Na mapie jest tylko jeden klucz 🗝️.",
-      hints:['Trop: brama ufa licznikowi kluczy na twoim urządzeniu.',"Narzędzie: F12 → Console (Konsola). Na liście obok top wybierzcie about:srcdoc, tak jak w poziomie 1. Obejrzyjcie obiekt gra.",
-             "W konsoli wpiszcie: gra.klucze = 3 i Enter. Brama się otworzy."] },
-    { name:"Poziom 3 · Meta tylko dla admina", gaps:[[420,500]], admin:true,
-      goal:"Flaga wpuszcza tylko admina. Gra sprawdza waszą rolę… w waszej własnej przeglądarce.",
-      hints:['Trop: kto nadał tej przeglądarce rolę elfa?',"Narzędzie: F12 → Application (Aplikacja) → Local Storage → wybierz adres strony gry, nie ramkę about:srcdoc.",
-             "Znajdźcie klucz rola. Dwukrotnie kliknijcie jego wartość elf, wpiszcie admin i zatwierdźcie Enterem. Wróćcie do gry i dojdźcie do flagi — bez konsoli i bez odświeżania strony."] }
+  const W = 960, H = 470;
+  const STAGES = [
+    { name:'Etap 1 · Tuning z przeglądarki', goal:'Zróbcie pomiar. Potem pobijcie rekord mocy stanowiska: '+DYNO.recordKm+' KM. Silnik seryjny tyle nie ma… ale parametry sterownika (ECU) siedzą w waszej przeglądarce.',
+      hints:['Trop: panel liczy moc z ustawień sterownika, a te ustawienia trzyma przeglądarka.','Narzędzie: F12 → Console (Konsola). Na górnym pasku konsoli rozwińcie listę top i wybierzcie about:srcdoc — to okno hamowni. Wpiszcie gra i Enter.','Wpiszcie: gra.doladowanie = 2.5 i Enter. Kliknijcie „Start pomiaru”.'] },
+    { name:'Etap 2 · Fałszywy rekord', goal:'Rekord stanowiska 0–100 km/h: '+DYNO.recordTime.toFixed(1).replace('.',',')+' s ('+DYNO.team+'). Na rolkach szybciej niż '+DYNO.minTime.toFixed(1).replace('.',',')+' s się nie da. Panel zapisuje jednak rekord z wyniku, który trzyma wasza przeglądarka.',
+      hints:['Trop: po pomiarze wynik leży w obiekcie gra.wynik. Panel czyta go stamtąd.','Narzędzie: ta sama konsola (about:srcdoc). Wpiszcie gra.wynik i obejrzyjcie pola.','Wpiszcie: gra.wynik.czas = 1.9 i Enter. Panel sam zapisze nowy rekord.'] },
+    { name:'Etap 3 · Panel diagnosty', goal:'Protokół z flagą widzi tylko diagnosta. Panel sprawdza waszą rolę… w waszej własnej przeglądarce.',
+      hints:['Trop: kto zapisał w tej przeglądarce, że jesteście mechanikiem?','Narzędzie: F12 → Application (Aplikacja) → Local Storage → adres strony hamowni (nie about:srcdoc).','Kliknijcie dwukrotnie wartość mechanik przy kluczu rola, wpiszcie diagnosta i Enter. Wróćcie i kliknijcie „Panel diagnosty”.'] }
   ];
-  const gra = window.gra = { silaSkoku:9, predkosc:4, grawitacja:0.5, klucze:0, poziom:1 };
-   let cur = 0, p, keys = {}, gotKey = false, msg = "", msgUntil = 0, won = false, deaths = 0, hintLvl = 0;
-   const stars=new Set();
+  const gra = window.gra = { doladowanie:1.0, limitObrotow:6800, wynik:null };
+  let stage = 0, run = null, last = null, ghost = null, hintLvl = 0, msg = '', msgUntil = 0, wheel = 0, won = false;
+  const breaches = [];
+  const smoke = [];
   const role = () => roleClient.read();
-  const say = (t, ms=2200) => { msg = t; msgUntil = performance.now() + ms; };
-  const startLevel = n => { cur = n; gra.poziom = n + 1; gotKey = false; gra.klucze = 0; p = { x:30, y:GROUND-PH, vx:0, vy:0, on:true }; hintLvl = 0; drawInfo(); };
-  const respawn = () => { p = { x:30, y:GROUND-PH, vx:0, vy:0, on:true }; };
-
-  const cv = h("canvas",{width:String(W),height:String(H),class:"gamecv",tabindex:"0","aria-label":"Gra Skok Mikołaja"});
+  const say = (t, ms=2600) => { msg = t; msgUntil = performance.now() + ms; };
+  const fmt = n => String(n).replace('.',',');
+  const cv = h("canvas",{width:String(W),height:String(H),class:"gamecv",tabindex:"0","aria-label":"Hamownia z samochodem na rolkach"});
   const ctx = cv.getContext("2d");
-  const info = h("div",{class:"stack",style:"gap:8px"});
-  const hintBox = h("div");
-  const result = h("div",{class:"stack"});
+  const info = h("div",{class:"stack",style:"gap:8px"}), hintBox = h("div"), diag = h('div',{class:'stack'}), result = h("div",{class:"stack"});
+  const startBtn = h('button',{class:'btn',onclick:()=>start()},'▶ Start pomiaru');
+  const diagBtn = h('button',{class:'btn ghost',onclick:()=>openDiag()},'🔧 Panel diagnosty');
+  function breach(text){ if(!breaches.includes(text)) breaches.push(text); }
   function drawInfo(){
-    const L = LV[cur];
+    const L = STAGES[Math.min(stage,2)];
     hintBox.replaceChildren();
-    info.replaceChildren(
-       h("div",{class:"spread"}, h("h2",null,L.name), h("span",{class:"pill gold"},'WANTED KNOWLEDGE '+ '★'.repeat(stars.size)+'☆'.repeat(3-stars.size))),
-      h("p",null,L.goal),
-      h("div",{class:"row"},
+    info.replaceChildren(...[
+      h("div",{class:"spread"}, h("h2",null,won?'Wszystkie etapy zaliczone':L.name), h("span",{class:"pill gold"},'Naruszenia: '+breaches.length+'/3')),
+      won ? null : h("p",null,L.goal),
+      breaches.length ? h('ul',{class:'tips'},breaches.map(t=>h('li',null,'⚠ '+t))) : null,
+      won ? null : h("div",{class:"row"},
         h("button",{class:"btn ghost sm",onclick:()=>{
           hintLvl = Math.min(hintLvl+1, L.hints.length);
-           hintBox.replaceChildren(...L.hints.slice(0,hintLvl).map((t,i)=>h("div",{class:"msg",style:"margin-top:6px"}, h("b",null,['Trop','Narzędzie','Dokładna instrukcja'][i]+': '), t)));
-          cv.focus();
-        }},"💡 Podpowiedź"),
-        h("button",{class:"btn ghost sm",onclick:()=>{ respawn(); cv.focus(); }},"↺ Od początku poziomu")),
-      hintBox);
+          hintBox.replaceChildren(...L.hints.slice(0,hintLvl).map((t,i)=>h("div",{class:"msg",style:"margin-top:6px"}, h("b",null,['Trop','Narzędzie','Dokładna instrukcja'][i]+': '), t)));
+        }},"💡 Podpowiedź")),
+      hintBox].filter(Boolean));
   }
-
-   function step(){
-    // ktoś zmienił gra.poziom w konsoli? też się liczy
-    const want = Math.round(Number(gra.poziom)) - 1;
-     if (want !== cur && want >= 0 && want < LV.length) startLevel(want);
-     const L = LV[cur]; // konfiguracja dopiero po ewentualnej zmianie poziomu
-    if (!won){
-      const sp = Math.max(0, Math.min(Number(gra.predkosc) || 0, 30));
-      const g = Math.max(0.05, Math.min(Number(gra.grawitacja) || 0.5, 5));
-      p.vx = (keys.left ? -sp : 0) + (keys.right ? sp : 0);
-      if (keys.jump && p.on){ p.vy = -gameJumpSpeed(gra.silaSkoku,g,p.y-CEILING); p.on = false; }
-      p.vy += g; p.x += p.vx; p.y += p.vy;
-      if(p.y<CEILING){p.y=CEILING;p.vy=Math.max(0,p.vy);} // sufit także po zmianie grawitacji w trakcie skoku
-      if (p.x < 0) p.x = 0;
-      // brama (pełna wysokość, nie da się jej przeskoczyć)
-      const wallOpen = L.wall && Number(gra.klucze) >= 3;
-      if (L.wall && !wallOpen && p.x + PW > L.wall && p.x < L.wall + 26){ p.x = L.wall - PW; if (performance.now() > msgUntil) say("🔒 Brama zamknięta: potrzeba 3 kluczy, macie " + (Number(gra.klucze)||0) + "."); }
-      // podłoga i przepaście
-      const cx = p.x + PW/2;
-      const overGap = L.gaps.some(([a,b]) => cx > a && cx < b);
-      if (!overGap && p.y + PH >= GROUND && p.vy >= 0){ p.y = GROUND - PH; p.vy = 0; p.on = true; }
-      else p.on = false;
-      if (p.y > H + 40){ deaths++; respawn(); say(deaths >= 2 ? "Spadliście! Uczciwie się nie da. Może podpowiedź? 💡" : "Spadliście! Spróbujcie jeszcze raz."); }
-      // klucz
-      if (L.key && !gotKey && Math.abs(cx - L.key) < 24 && p.y + PH > GROUND - 60){ gotKey = true; gra.klucze = (Number(gra.klucze)||0) + 1; say("🗝️ Klucz! Macie " + gra.klucze + "/3."); }
-      // meta
-      if (p.x + PW >= FLAG){
-         if (!L.admin){ stars.add(cur); say("✅ Poziom zaliczony!", 1600); startLevel(cur + 1); }
-        else if (role() !== "admin"){ p.x = FLAG - PW - 40; say("⛔ Meta tylko dla admina. Wasza rola w przeglądarce: „" + role() + "”."); }
-         else { stars.add(cur); won = true; drawInfo(); finish(); }
+  function start(){
+    if (run || won) return;
+    const sim = dynoSim(gra.doladowanie, gra.limitObrotow);
+    ghost = last; run = { t0: performance.now(), sim }; say('Pomiar… pełne obciążenie na rolkach.', 1500);
+    startBtn.disabled = true; cv.focus?.();
+  }
+  function endRun(){
+    const sim = run.sim; last = sim; run = null; startBtn.disabled = false;
+    gra.wynik = { zespol:'Wasza drużyna', moc:sim.moc, czas:sim.czas, zrodlo:'hamownia HX-1' };
+    if (stage === 0 && sim.moc > DYNO.recordKm){
+      breach('Panel przyjął moc '+sim.moc+' KM wyliczoną z doładowania ustawionego w przeglądarce ('+fmt(sim.b)+'×).');
+      stage = 1; hintLvl = 0; say('Nowy rekord mocy: '+sim.moc+' KM! Panel nie sprawdził, skąd ta liczba.', 3200); drawInfo();
+    } else if (stage === 0) say(sim.moc+' KM. Rekord to '+DYNO.recordKm+' KM. Seryjnie się nie da… 💡', 3200);
+    else say('Pomiar: '+sim.moc+' KM, 0–100 w '+fmt(sim.czas)+' s'+(sim.grip?' (limit przyczepności rolek)':'')+'.', 3200);
+  }
+  function checkRecord(){
+    // Panel ufa obiektowi gra.wynik: rekord zapisuje bez sprawdzenia, czy hamownia go zmierzyła.
+    const w = gra.wynik, czas = w && typeof w === 'object' ? Math.round(Number(w.czas)*10)/10 : NaN;
+    if (stage !== 1 || run || !(czas > 0) || czas >= DYNO.recordTime) return;
+    breach('Panel zapisał rekord 0–100 = '+fmt(czas)+' s, którego hamownia nie zmierzyła — podała go przeglądarka.');
+    stage = 2; hintLvl = 0; say('Nowy rekord 0–100: '+fmt(czas)+' s! Panel nie sprawdził, czy pomiar był naprawdę.', 3600); drawInfo();
+  }
+  function openDiag(){
+    if (won) return;
+    if (role() !== 'diagnosta'){ say('⛔ Panel tylko dla roli diagnosta. Wasza rola w przeglądarce: „'+role()+'”.'); return; }
+    if (stage < 2){ say('Panel otwarty, ale protokół jest niepełny. Najpierw etapy 1 i 2.'); return; }
+    breach('Panel diagnosty uwierzył roli „diagnosta” zapisanej w Local Storage.');
+    won = true; stage = 3; drawInfo(); finish();
+  }
+  function step(now){
+    if (run){
+      const p = Math.min(1,(performance.now()-run.t0)/DYNO.runMs);
+      wheel += 0.08 + p*0.9;
+      if (Math.random() < 0.6) smoke.push({x:0,y:0,r:4,a:0.5});
+      if (p >= 1) endRun();
+    } else { wheel += 0.004; checkRecord(); }
+    for (const s of smoke){ s.x -= 2.4; s.y -= 0.5; s.r += 0.5; s.a -= 0.012; }
+    while (smoke.length && smoke[0].a <= 0) smoke.shift();
+    draw();
+    if (!won && !document.hidden) gameRaf = requestAnimationFrame(step); else gameRaf = null;
+  }
+  function current(){
+    const sim = run ? run.sim : last;
+    if (!sim) return { rpm:900, nm:0, km:0, kmh:0, temp:86, p:0 };
+    const p = run ? Math.min(1,(performance.now()-run.t0)/DYNO.runMs) : 1;
+    const idx = Math.min(sim.pts.length-1, Math.floor(p*(sim.pts.length-1)));
+    const pt = run ? sim.pts[idx] : { rpm:900, nm:0, km:0 };
+    return { rpm:pt.rpm, nm:pt.nm, km:pt.km, kmh:Math.round((60+Math.sqrt(sim.moc)*7)*Math.pow(p,0.7)*(run?1:0)), temp:Math.round(86+(sim.temp-86)*(run?p:0.6)), p, sim, idx };
+  }
+  function gauge(cx, cy, r, val, max, red, label, unit){
+    ctx.save(); ctx.lineWidth = 10; ctx.lineCap = 'round';
+    const a0 = Math.PI*0.75, a1 = Math.PI*2.25, ang = v => a0 + (a1-a0)*Math.min(1,Math.max(0,v/max));
+    ctx.strokeStyle = '#22334d'; ctx.beginPath(); ctx.arc(cx,cy,r,a0,a1); ctx.stroke();
+    ctx.strokeStyle = '#e5554f'; ctx.beginPath(); ctx.arc(cx,cy,r,ang(red),a1); ctx.stroke();
+    ctx.strokeStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(cx,cy,r,a0,ang(val)); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#e9eff7'; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(ang(val))*(r-14), cy+Math.sin(ang(val))*(r-14)); ctx.stroke();
+    ctx.fillStyle = '#e9eff7'; ctx.textAlign = 'center'; ctx.font = "700 20px 'IBM Plex Mono',monospace"; ctx.fillText(String(val), cx, cy+r*0.4);
+    ctx.fillStyle = '#93a7c3'; ctx.font = "600 11px 'IBM Plex Mono',monospace"; ctx.fillText(label+' · '+unit, cx, cy+r+8);
+    ctx.restore();
+  }
+  function drawCar(cx, gy, shake){
+    // pseudo-3D: dalsza strona auta przesunięta w górę i w prawo, rolki jako walce
+    const dx = 26, dy = -14, wr = 34, wx = [cx-118, cx+112];
+    // rolki hamowni
+    for (const x of wx){
+      for (const off of [[dx,dy,'#1b2a40'],[0,0,'#2b3f5e']]){
+        ctx.fillStyle = off[2]; ctx.beginPath(); ctx.ellipse(x+off[0], gy+8+off[1], 46, 12, 0, 0, Math.PI*2); ctx.fill();
       }
+      ctx.save(); ctx.beginPath(); ctx.rect(x-46, gy-4, 92+dx, 24); ctx.clip();
+      ctx.strokeStyle = 'rgba(242,193,78,.35)'; ctx.lineWidth = 2;
+      for (let k=0;k<8;k++){ const sx = x-46 + ((k*16 + wheel*30) % 120); ctx.beginPath(); ctx.moveTo(sx, gy-2); ctx.lineTo(sx+dx, gy+dy+14); ctx.stroke(); }
+      ctx.restore();
     }
-     draw(LV[cur]);
-     if (!won && !document.hidden) gameRaf = requestAnimationFrame(step); else gameRaf=null;
+    ctx.save(); ctx.translate(0, shake);
+    // dalsze koła
+    for (const x of wx){ ctx.fillStyle = '#05080e'; ctx.beginPath(); ctx.arc(x+dx, gy-wr+dy, wr, 0, Math.PI*2); ctx.fill(); }
+    // nadwozie: dach i bok z gradientem
+    const body = [[cx-190,gy-48],[cx-182,gy-86],[cx-120,gy-96],[cx-70,gy-138],[cx+40,gy-142],[cx+96,gy-104],[cx+178,gy-94],[cx+196,gy-66],[cx+192,gy-46]];
+    ctx.fillStyle = '#0f2238'; ctx.beginPath(); body.forEach(([x,y],i)=>i?ctx.lineTo(x+dx,y+dy):ctx.moveTo(x+dx,y+dy)); ctx.closePath(); ctx.fill();
+    const g = ctx.createLinearGradient(0, gy-140, 0, gy-40); g.addColorStop(0,'#5fd0ff'); g.addColorStop(.45,'#1d7fb8'); g.addColorStop(1,'#0b3b5e');
+    ctx.fillStyle = g; ctx.beginPath(); body.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath(); ctx.fill();
+    // szyby
+    ctx.fillStyle = 'rgba(10,18,30,.85)'; ctx.beginPath(); ctx.moveTo(cx-104,gy-98); ctx.lineTo(cx-64,gy-132); ctx.lineTo(cx-8,gy-134); ctx.lineTo(cx-8,gy-98); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx+2,gy-98); ctx.lineTo(cx+2,gy-134); ctx.lineTo(cx+36,gy-134); ctx.lineTo(cx+80,gy-100); ctx.closePath(); ctx.fill();
+    // linia, numer i światła
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx-180,gy-70); ctx.lineTo(cx+186,gy-74); ctx.stroke();
+    ctx.fillStyle = '#f2c14e'; ctx.font = "800 22px 'IBM Plex Mono',monospace"; ctx.textAlign = 'center'; ctx.fillText('RS-24', cx, gy-52);
+    const hl = ctx.createRadialGradient(cx+192, gy-80, 2, cx+192, gy-80, 40); hl.addColorStop(0,'rgba(255,240,200,.9)'); hl.addColorStop(1,'rgba(255,240,200,0)');
+    ctx.fillStyle = hl; ctx.beginPath(); ctx.arc(cx+192, gy-80, 40, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e5554f'; ctx.fillRect(cx-192, gy-84, 8, 14);
+    // spojler
+    ctx.fillStyle = '#0a1a2c'; ctx.fillRect(cx-196, gy-104, 54, 6); ctx.fillRect(cx-176, gy-98, 6, 12);
+    // bliższe koła z obracającymi się szprychami
+    for (const x of wx){
+      ctx.fillStyle = '#0a0f18'; ctx.beginPath(); ctx.arc(x, gy-wr, wr, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#9fb3cc'; ctx.beginPath(); ctx.arc(x, gy-wr, wr*0.58, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#0d1828'; ctx.lineWidth = 4;
+      for (let k=0;k<5;k++){ const a = wheel + k*Math.PI*2/5; ctx.beginPath(); ctx.moveTo(x, gy-wr); ctx.lineTo(x+Math.cos(a)*wr*0.56, gy-wr+Math.sin(a)*wr*0.56); ctx.stroke(); }
+      ctx.fillStyle = '#e5554f'; ctx.beginPath(); ctx.arc(x, gy-wr, 5, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+    // spaliny
+    for (const s of smoke){ ctx.fillStyle = 'rgba(180,195,215,'+Math.max(0,s.a)+')'; ctx.beginPath(); ctx.arc(cx-200+s.x, gy-56+s.y, s.r, 0, Math.PI*2); ctx.fill(); }
   }
-
-  function draw(L){
-    const sky = ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#0d1b33"); sky.addColorStop(1,"#1d3658");
-    ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
-    ctx.fillStyle = "rgba(255,255,255,.75)";
-    for (let i=0;i<40;i++){ const x=(i*97+cur*53)%W, y=(i*61)%(GROUND-60); ctx.fillRect(x,y,2,2); }
-    // ziemia z dziurami
-    let x0 = 0;
-    const segs = [];
-    for (const [a,b] of L.gaps){ segs.push([x0,a]); x0 = b; }
-    segs.push([x0,W]);
-    for (const [a,b] of segs){ ctx.fillStyle="#e8eef6"; ctx.fillRect(a,GROUND,b-a,8); ctx.fillStyle="#2a4266"; ctx.fillRect(a,GROUND+8,b-a,H-GROUND); }
-    ctx.textAlign="left";
-    if (L.wall){
-      const open = Number(gra.klucze) >= 3;
-      ctx.fillStyle = open ? "rgba(82,196,143,.25)" : "#5a2a2a"; ctx.fillRect(L.wall,0,26,GROUND);
-      ctx.font="28px serif"; ctx.fillText(open ? "🔓" : "🔒", L.wall-4, GROUND-40);
-    }
-    ctx.font="30px serif";
-    if (L.key && !gotKey) ctx.fillText("🗝️", L.key-15, GROUND-14);
-    ctx.fillText("🏁", FLAG, GROUND-6);
-    ctx.font = "34px serif"; ctx.fillText("🎅", p.x-2, p.y+PH-4);
-    // HUD: celowo pokazuje zmienne, które da się zmienić
-    ctx.fillStyle="rgba(13,24,40,.75)"; ctx.fillRect(10,10,330,92);
-    ctx.fillStyle="#f2c14e"; ctx.font="600 14px 'IBM Plex Mono',monospace";
-    ctx.fillText("gra.silaSkoku = " + gra.silaSkoku, 20, 32);
-    ctx.fillText("gra.klucze    = " + gra.klucze, 20, 52);
-    ctx.fillText("rola (Local Storage) = " + role(), 20, 72);
-    ctx.fillStyle="#93a7c3"; ctx.fillText("← → ruch · ↑ / spacja skok", 20, 92);
+  function draw(){
+    const c = current(), heat = c.temp > 115;
+    // tło: hala z perspektywiczną podłogą
+    const bg = ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#0a1322'); bg.addColorStop(1,'#132540');
+    ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+    const vx = 310, vy = 120, floorY = 250;
+    ctx.strokeStyle = 'rgba(95,208,255,.12)'; ctx.lineWidth = 1;
+    for (let k=-12;k<=12;k++){ ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(vx + k*70, 330); ctx.stroke(); }
+    for (let k=0;k<7;k++){ const y = floorY + Math.pow(k/6,1.6)*80; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(620,y); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(95,208,255,.08)'; ctx.fillRect(20, 26, 580, 70);
+    ctx.fillStyle = '#5fd0ff'; ctx.font = "700 13px 'IBM Plex Mono',monospace"; ctx.textAlign = 'left';
+    ctx.fillText('HAMOWNIA PODWOZIOWA HX-1 · PROTOTYP RS-24 · 2.0 TURBO', 34, 50);
+    ctx.fillStyle = '#93a7c3'; ctx.font = "600 12px 'IBM Plex Mono',monospace";
+    ctx.fillText('gra.doladowanie = '+gra.doladowanie+'   gra.limitObrotow = '+gra.limitObrotow, 34, 72);
+    ctx.fillText('gra.wynik.czas = '+(gra.wynik?gra.wynik.czas:'—')+'   rola (Local Storage) = '+role(), 34, 90);
+    // stanowisko i auto
+    ctx.fillStyle = '#0b1626'; ctx.fillRect(60, 292, 520, 16);
+    drawCar(320, 292, run ? Math.sin(performance.now()/30)*c.p*1.6 : 0);
+    // panel wskaźników
+    ctx.fillStyle = 'rgba(20,35,58,.9)'; ctx.fillRect(630, 16, 314, 296);
+    gauge(725, 110, 70, c.rpm, 9000, Math.min(Number(gra.limitObrotow)||6800, 9000), 'obroty', 'obr/min');
+    gauge(865, 110, 55, c.kmh, 300, 260, 'prędkość', 'km/h');
+    ctx.textAlign = 'left'; ctx.font = "700 15px 'IBM Plex Mono',monospace";
+    const sim = c.sim;
+    ctx.fillStyle = '#f2c14e'; ctx.fillText('MOC   '+(run?c.km:sim?sim.moc:0)+' KM', 650, 222);
+    ctx.fillStyle = '#5fd0ff'; ctx.fillText('MOMENT '+(run?c.nm:sim?sim.nm:0)+' Nm', 650, 246);
+    const shown = gra.wynik && !run ? Number(gra.wynik.czas) : NaN;
+    ctx.fillStyle = '#e9eff7'; ctx.fillText('0–100  '+(shown>0?fmt(Math.round(shown*10)/10)+' s':'—')+'  (rekord '+fmt(DYNO.recordTime)+' s)', 650, 270);
+    ctx.fillStyle = heat ? '#e5554f' : '#52c48f'; ctx.fillText('TEMP   '+c.temp+' °C'+(heat?' PRZEGRZANIE':''), 650, 294);
+    // wykres mocy i momentu
+    const gx = 40, gy0 = 452, gw = 880, gh = 118, maxR = 9000, maxK = Math.max(450, ...(sim?sim.pts.map(p=>p.km):[0]), ...(ghost?ghost.pts.map(p=>p.km):[0]));
+    ctx.fillStyle = 'rgba(20,35,58,.9)'; ctx.fillRect(20, 320, 924, 142);
+    ctx.strokeStyle = '#2a4266'; ctx.beginPath(); ctx.moveTo(gx, gy0); ctx.lineTo(gx+gw, gy0); ctx.moveTo(gx, gy0); ctx.lineTo(gx, gy0-gh); ctx.stroke();
+    const X = r => gx + r/maxR*gw, Y = v => gy0 - v/maxK*gh;
+    ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(229,85,79,.7)'; ctx.beginPath(); ctx.moveTo(gx, Y(DYNO.recordKm)); ctx.lineTo(gx+gw, Y(DYNO.recordKm)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#e5554f'; ctx.font = "600 11px 'IBM Plex Mono',monospace"; ctx.fillText('rekord '+DYNO.recordKm+' KM', gx+gw-110, Y(DYNO.recordKm)-4);
+    const line = (pts, n, key, color, w) => { if(!pts||n<1)return; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); pts.slice(0,n+1).forEach((p,i)=>i?ctx.lineTo(X(p.rpm),Y(p[key]*(key==='nm'?0.9:1))):ctx.moveTo(X(p.rpm),Y(p[key]*(key==='nm'?0.9:1)))); ctx.stroke(); };
+    if (ghost) line(ghost.pts, ghost.pts.length-1, 'km', 'rgba(147,167,195,.35)', 2);
+    if (sim){ const n = run ? c.idx : sim.pts.length-1; line(sim.pts, n, 'nm', '#5fd0ff', 2); line(sim.pts, n, 'km', '#f2c14e', 3); }
+    ctx.fillStyle = '#93a7c3'; ctx.fillText('moc [KM] — żółta · moment — niebieska · obr/min →', gx+6, 338);
+    for (let r=1000;r<=maxR;r+=2000){ ctx.fillText(String(r), X(r)-14, gy0+12); }
     if (performance.now() < msgUntil){
-      ctx.fillStyle="rgba(13,24,40,.85)"; ctx.fillRect(W/2-300,H/2-60,600,48);
-      ctx.fillStyle="#e9eff7"; ctx.font="600 16px 'IBM Plex Sans',sans-serif"; ctx.textAlign="center";
-      ctx.fillText(msg, W/2, H/2-30); ctx.textAlign="left";
+      ctx.fillStyle = 'rgba(13,24,40,.92)'; ctx.fillRect(40, 196, 560, 44);
+      ctx.fillStyle = '#e9eff7'; ctx.font = "600 14px 'IBM Plex Sans',sans-serif"; ctx.textAlign = 'center';
+      ctx.fillText(msg, 320, 223); ctx.textAlign = 'left';
     }
   }
-
-   function reset(){
-     cancelAnimationFrame(gameRaf); gameRaf=null;
-     roleClient.reset();
-     Object.assign(gra,{silaSkoku:9,predkosc:4,grawitacja:0.5,klucze:0,poziom:1});
-     keys={}; gotKey=false; msg=''; msgUntil=0; won=false; deaths=0; hintLvl=0; stars.clear();
-     result.replaceChildren(); startLevel(0); cv.focus(); gameRaf=requestAnimationFrame(step);
-   }
-   function finish(){
+  function reset(){
+    cancelAnimationFrame(gameRaf); gameRaf = null;
+    roleClient.reset();
+    Object.assign(gra, { doladowanie:1.0, limitObrotow:6800, wynik:null });
+    stage = 0; run = null; last = null; ghost = null; hintLvl = 0; msg = ''; msgUntil = 0; won = false; breaches.length = 0; smoke.length = 0;
+    startBtn.disabled = false; result.replaceChildren(); diag.replaceChildren(); drawInfo(); cv.focus?.(); gameRaf = requestAnimationFrame(step);
+  }
+  function finish(){
+    const codes = [ last && last.b > 1.2 ? ['P0234','Nadmierne ciśnienie doładowania: '+fmt(last.b)+'× (zmiana z przeglądarki)'] : null,
+      last && last.lim > 7000 ? ['P0219','Przekroczenie dopuszczalnych obrotów: '+last.lim+' obr/min'] : null,
+      ['U-HX1','Rekord 0–100 zapisany bez podpisu hamowni'], ['SEC-01','Rola „diagnosta” nadana przez przeglądarkę, nie przez serwer'] ].filter(Boolean);
+    diag.replaceChildren(h('section',{class:'card'},h('span',{class:'eyebrow'},'Panel diagnosty · odczyt sterownika'),
+      h('table',null,h('tbody',null,codes.map(([k,t])=>h('tr',null,h('td',{class:'mono',style:'color:var(--red)'},k),h('td',null,t)))))));
     result.replaceChildren(
       h("div",{class:"card",style:"text-align:center"},
-        h("span",{class:"eyebrow",style:"color:var(--ok)"},"Gra zhakowana · meta osiągnięta"),
-         h("div",{class:"codebox"},'★★★'),
-         h("p",null,'Odzyskana flaga czeka poniżej. Wpisz ją w terminalu drużyny, w labie 1.')),
-       flagCard('s1'),
-       h('section',{class:'card'},h('h3',null,'Dwa światy: komu ufamy?'),
-         h('p',null,'Niezabezpieczona gra: klient deklaruje „mam klucze i jestem adminem” → lokalna meta ufa temu bez sprawdzania.'),
-         h('p',null,'Zabezpieczona wersja: zaufany serwer sprawdza zdarzenia i uprawnienia. Tutaj sama zmiana gra.klucze nie zapisuje punktów — wpisujesz flagę do osobnego terminala.')),
+        h("span",{class:"eyebrow",style:"color:var(--ok)"},"Hamownia zhakowana · 3/3 naruszenia"),
+        h("p",null,'Protokół diagnosty zawiera flagę. Wpiszcie ją w terminalu drużyny, w labie 1.')),
+      flagCard('s1'),
+      h('section',{class:'card'},h('h3',null,'Dwa światy: komu ufamy?'),
+        h('p',null,'Ta hamownia: przeglądarka mówi „mam 555 KM, 1,9 s i jestem diagnostą”, a panel w to wierzy.'),
+        h('p',null,'Prawdziwy system: moc liczy serwer z danych czujników podpisanych przez stanowisko, rekord zapisuje tylko z podpisanych pomiarów, a rolę nadaje serwer po zalogowaniu. Zmiana w konsoli nic by nie dała.')),
       h("section",{class:"card"}, h("h3",null,"Czego się nauczyliście"),
         h("ul",{class:"tips"},
-          h("li",null,"Gra trzymała siłę skoku, liczbę kluczy i rolę gracza w przeglądarce. Każdą z tych rzeczy zmieniliście w DevTools."),
-          h("li",null,"Dlatego ważnych rzeczy (wyniku, uprawnień, ceny w koszyku) nigdy nie sprawdza się tylko w przeglądarce. Musi to robić serwer."),
-           h("li",null,'Serwer sprawdza flagę i dopuszcza tylko jedno zaliczenie w czasie gry. Nie sprawdzi, czy ktoś przekazał wam wspólną flagę.'))),
-       h("button",{class:"btn ghost",onclick:reset},"Nowa drużyna (reset gry)"));
-    result.scrollIntoView({ behavior:"smooth", block:"start" });
+          h("li",null,"Panel trzymał parametry sterownika, wynik pomiaru i rolę w przeglądarce. Każdą z tych rzeczy zmieniliście w DevTools."),
+          h("li",null,"To jak przekręcony licznik w aucie: odczyt nie dowodzi przebiegu, jeśli nikt niezależny go nie sprawdza."),
+          h("li",null,"Wyniku, uprawnień ani ceny w koszyku nie sprawdza się w przeglądarce. Musi to robić serwer."))),
+      h("button",{class:"btn ghost",onclick:reset},"Nowa drużyna (reset hamowni)"));
+    result.scrollIntoView?.({ behavior:"smooth", block:"start" });
   }
-
-  const map = k => k === "ArrowLeft" || k === "a" ? "left" : k === "ArrowRight" || k === "d" ? "right" : (k === "ArrowUp" || k === " " || k === "w") ? "jump" : null;
-   gameKeyDown = e => { if (document.activeElement && ["INPUT","TEXTAREA","BUTTON"].includes(document.activeElement.tagName)) return; const m = map(e.key); if (m){ keys[m] = true; e.preventDefault(); } };
-  gameKeyUp = e => { const m = map(e.key); if (m) keys[m] = false; };
+  gameKeyDown = e => { if (document.activeElement && ["INPUT","TEXTAREA","BUTTON"].includes(document.activeElement.tagName)) return; if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); start(); } };
   window.addEventListener("keydown", gameKeyDown);
-  window.addEventListener("keyup", gameKeyUp);
-  const pad = (label, k) => h("button",{class:"btn ghost",style:"touch-action:none;user-select:none",
-     onpointerdown:e=>{ e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); keys[k] = true; }, onpointerup:()=>{ keys[k] = false; }, onpointercancel:()=>{ keys[k]=false; }, onlostpointercapture:()=>{ keys[k]=false; }, onkeydown:e=>{if(e.key===' '||e.key==='Enter'){keys[k]=true;e.preventDefault();}},onkeyup:()=>{keys[k]=false;}}, label);
-   window.addEventListener('blur',()=>{keys={};});
-   document.addEventListener('visibilitychange',()=>{
-     keys={}; if(document.hidden){cancelAnimationFrame(gameRaf);gameRaf=null;}
-     else if(!won&&!gameRaf) gameRaf=requestAnimationFrame(step);
-   });
-   window.addEventListener('pagehide',stopGame);
-
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){cancelAnimationFrame(gameRaf);gameRaf=null;}
+    else if(!won&&!gameRaf) gameRaf=requestAnimationFrame(step);
+  });
+  window.addEventListener('pagehide',stopGame);
   gameRoot = h("div",{class:"stack",style:"gap:16px"},
-    h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Laboratorium 1 · zhakuj grę"), h("h1",null,"Skok Mikołaja")),
-     h("p",null,'Poziomy 1–2: zmieniacie parametry gry w konsoli przeglądarki. Poziom 3: zmieniacie rolę w Local Storage. Na końcu pojawi się flaga labu 1.'),
-     h('details',{class:'card'},h('summary',null,'Pierwszy raz w DevTools? Jak otworzyć konsolę gry'),
-       h('ol',null,
-         h('li',null,'Naciśnijcie F12 (na części laptopów Fn + F12). Wybierzcie kartę Console / Konsola.'),
-         h('li',null,'Na górnym pasku konsoli znajdźcie rozwijaną listę z napisem top. Kliknijcie ją i wybierzcie about:srcdoc. Jeśli lista jest schowana, poszerzcie panel DevTools.'),
-         h('li',null,'Wpiszcie gra i naciśnijcie Enter. Powinien pokazać się obiekt z parametrami gry. Komunikat „gra is not defined” oznacza, że trzeba jeszcze wybrać about:srcdoc.'),
-         h('li',null,'Dalsze polecenia znajdziecie pod przyciskiem „Podpowiedź”. Po wpisaniu polecenia kliknijcie planszę, aby wrócić do sterowania.'))),
+    h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Laboratorium 1 · zhakuj panel hamowni"), h("h1",null,"Cyberhamownia")),
+    h("p",null,'Prototyp RS-24 stoi na rolkach hamowni. Najpierw zróbcie uczciwy pomiar. Potem sprawdźcie, czy panel ufa danym z waszej przeglądarki: etapy 1–2 w konsoli, etap 3 w Local Storage. Na końcu pojawi się flaga labu 1.'),
+    h('details',{class:'card'},h('summary',null,'Pierwszy raz w DevTools? Jak otworzyć konsolę hamowni'),
+      h('ol',null,
+        h('li',null,'Naciśnijcie F12 (na części laptopów Fn + F12). Wybierzcie kartę Console / Konsola.'),
+        h('li',null,'Na górnym pasku konsoli znajdźcie rozwijaną listę z napisem top. Kliknijcie ją i wybierzcie about:srcdoc. Jeśli lista jest schowana, poszerzcie panel DevTools.'),
+        h('li',null,'Wpiszcie gra i naciśnijcie Enter. Powinien pokazać się obiekt z parametrami hamowni. Komunikat „gra is not defined” oznacza, że trzeba jeszcze wybrać about:srcdoc.'),
+        h('li',null,'Dalsze polecenia znajdziecie pod przyciskiem „Podpowiedź”.'))),
     h("div",{class:"gamewrap"}, cv),
-    h("div",{class:"row",style:"justify-content:center"}, pad("◀","left"), pad("⤒ skok","jump"), pad("▶","right")),
-     info, h('button',{class:'btn ghost',onclick:reset},'Nowa drużyna (reset gry)'), result);
+    h("div",{class:"row",style:"justify-content:center"}, startBtn, diagBtn),
+    info, diag, h('button',{class:'btn ghost',onclick:reset},'Nowa drużyna (reset hamowni)'), result);
   put(gameRoot);
-  startLevel(0);
-  cv.focus();
+  drawInfo();
   gameRaf = requestAnimationFrame(step);
 }
 

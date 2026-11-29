@@ -25,25 +25,27 @@ Blok w jednej sali trwa ok. 20 minut i obejmuje dwie stacje:
 
 Jeśli czas się kończy: flagę można wpisać później na własnym terminalu (termin obejmuje ostatnią klasę), a dodatki skarbca i zadania poboczne są dla chętnych po turze. Na wspólnym komputerze wpisz flagi przed zakończeniem sesji.
 
-**Przed zmianą sal i przed kolejną klasą:** na terminalu wspólnego komputera wróć do `/` → „Zakończ sesję na tym komputerze” → potwierdź. Podstawowy terminal zwalnia miejsce, sparowany odłącza tylko komputer; wynik drużyny zostaje. Przy ostrzeżeniu o braku potwierdzenia sprawdź dostęp/licznik z uczestnikiem lub organizatorem. Samo zamknięcie karty nie potwierdza odłączenia na serwerze. Osobno resetuj ćwiczenia: w Sali 1 „Nowa drużyna (reset gry)” w `/#gra` (także `rola=elf`) i „Nowa drużyna (reset)” w `/#skarbiec`; w Sali 2 „Nowa drużyna (reset)” w `/#siem`. Reset ćwiczenia nie wylogowuje terminala. W 10-minutowej przerwie sprawdź wszystkie stanowiska.
+**Przed zmianą sal i przed kolejną klasą:** na terminalu wspólnego komputera wróć do `/` → „Zakończ sesję na tym komputerze” → potwierdź. Podstawowy terminal zwalnia miejsce, sparowany odłącza tylko komputer; wynik drużyny zostaje. Przy ostrzeżeniu o braku potwierdzenia sprawdź dostęp/licznik z uczestnikiem lub organizatorem. Samo zamknięcie karty nie potwierdza odłączenia na serwerze. Osobno resetuj ćwiczenia: w Sali 1 „Nowa drużyna (reset hamowni)” w `/#gra` (także `rola=mechanik`) i „Nowa drużyna (reset)” w `/#skarbiec`; w Sali 2 „Nowa drużyna (reset)” w `/#siem`. Reset ćwiczenia nie wylogowuje terminala. W 10-minutowej przerwie sprawdź wszystkie stanowiska.
 
-## 1 · Zhakuj grę — nie ufaj przeglądarce
+## 1 · Cyberhamownia — nie ufaj przeglądarce
 
 **Sprzęt:** komputery w Sali 1 (Chrome/Edge/Firefox), jeden lub dwa na drużynę. Bez sprzętu sieciowego.
-Otwórz `/#gra`. Trzy poziomy pozostają takie same:
+Otwórz `/#gra`. Prototyp RS-24 stoi na rolkach hamowni podwoziowej HX-1. Panel pokazuje obrotomierz, prędkość, temperaturę, wykres mocy i momentu oraz czas 0–100 km/h obok rekordu stanowiska. Nie ma zręcznościówki: pomiar uruchamia przycisk „Start pomiaru” (albo spacja), więc 9 minut idzie na hakowanie, a nie na naukę sterowania.
 
-1. **Siła skoku:** przepaść za szeroka. F12 (czasem Fn + F12) → Console / Konsola → na górnym pasku rozwiń listę **top** i wybierz **about:srcdoc** → `gra.silaSkoku = 18`. Skok blisko krawędzi, ze strzałką w prawo. W grze jest rozwijana instrukcja pierwszego uruchomienia DevTools, także z wyjaśnieniem błędu `gra is not defined`. Wysokość skoku jest ograniczona do planszy; także wartość 100 nie wyrzuca postaci ponad sufit.
-2. **Klucze:** brama wymaga trzech, na mapie jest jeden. W tej samej konsoli `gra.klucze = 3`.
-3. **Rola — bez konsoli:** meta tylko dla admina. F12 → **Application (Aplikacja) → Local Storage → adres strony gry** (na produkcji `https://operacja-biegun.web.app`, nie `about:srcdoc`). Znajdź klucz **`rola`**, dwukrotnie kliknij wartość **`elf`**, zmień na **`admin`** i zatwierdź Enterem. Wróć do gry i dojdź do flagi. Zmiana działa na żywo, bez odświeżania i utraty poziomu. Jeśli tabelka nie odświeżyła się po otwarciu gry, odśwież sam widok Local Storage w DevTools, nie stronę gry.
+Najpierw uczciwy pomiar: seryjnie około 220 KM, rekord stanowiska to 412 KM. Potem trzy etapy, po kolei:
 
-Trzy poziomy podpowiedzi na każdym etapie: **trop → narzędzie → dokładna instrukcja**. Zdobyte poziomy dają gwiazdki „WANTED KNOWLEDGE”, nie punkty w Firebase. Strzałki/A/D, spacja/W/↑ oraz przyciski dotykowe. Bez limitu czasu.
+1. **Tuning z przeglądarki:** F12 (czasem Fn + F12) → Console / Konsola → na górnym pasku rozwiń listę **top** i wybierz **about:srcdoc** → `gra.doladowanie = 2.5` → „Start pomiaru”. Panel pokazuje ponad 500 KM i przyjmuje je jako rekord. Rozwijana instrukcja pierwszego uruchomienia DevTools wyjaśnia też błąd `gra is not defined`.
+2. **Fałszywy rekord:** rekord stanowiska 0–100 to 2,4 s, a na rolkach szybciej niż 3,0 s się nie da (limit przyczepności), więc uczciwie go nie pobiją. W tej samej konsoli `gra.wynik.czas = 1.9` i Enter. Panel od razu zapisuje nowy rekord, bez sprawdzenia, czy hamownia go zmierzyła.
+3. **Panel diagnosty — bez konsoli:** F12 → **Application (Aplikacja) → Local Storage → adres strony** (na produkcji `https://operacja-biegun.web.app`, nie `about:srcdoc`). Klucz **`rola`**: dwuklik wartości **`mechanik`**, zmiana na **`diagnosta`**, Enter. Wróć i kliknij „Panel diagnosty”. Zmiana działa na żywo, bez odświeżania. Panel pokazuje kody błędów spowodowane ich własnymi zmianami (np. P0234, nadmierne doładowanie) i flagę labu 1.
 
-**Przebieg (9 min):** 0–1 fabuła i pokaz konsoli; 1–3 skok; 3–5 klucze; 5–7 rola; 7–8 flaga na mecie i wpisanie jej w labie 1; 8–9 jeden wniosek o weryfikacji przez serwer. Dokładne instrukcje od razu dostępne.
+Każde udane oszustwo dopisuje „naruszenie” (licznik 0/3). Trzy poziomy podpowiedzi na każdym etapie: **trop → narzędzie → dokładna instrukcja**. Bez punktów w Firebase i bez limitu czasu. Dla zainteresowanych jest jeszcze `gra.limitObrotow`: podniesienie limitu pokazuje na wykresie, jak spada moc, i dodaje kod P0219.
 
-**Wnioski:** klient może zmienić stan, rolę i wynik. Zabezpieczona gra weryfikuje zdarzenia/uprawnienia na zaufanym serwerze. W Operacji Biegun lokalna meta pokazuje flagę; dopiero serwer zatwierdza jej wpisanie. Publiczną flagę można podejrzeć lub przekazać — nie dowodzi samodzielnego wykonania ćwiczenia.
+**Przebieg (9 min):** 0–1 fabuła i uczciwy pomiar; 1–3 tuning; 3–5 fałszywy rekord; 5–7 rola diagnosty; 7–8 flaga z panelu i wpisanie jej w labie 1; 8–9 wniosek: wynik, rekord i uprawnienia musi sprawdzać serwer. Dla klas mechanicznych dobra analogia: przekręcony licznik, czyli odczyt bez niezależnej weryfikacji.
 
-**Izolacja:** sandbox bez `allow-same-origin`, brak sieci i bezpośredniego dostępu do sesji lub storage rodzica. Strona przekazuje ramce wyłącznie demonstracyjną rolę `elf`/`admin`; ramka może poprosić tylko o jej reset do `elf`. Kanał nie przekazuje wyników, flag zaliczenia ani uprawnień Firebase. Nie zdejmuj sandboxa: Console w ramce służy poziomom 1–2, a Application → Local Storage głównej strony poziomowi 3. Wpis `rola=admin` nie nadaje uprawnień organizatora.
-**Reset:** zawsze dostępny przycisk „Nowa drużyna” przywraca siłę, prędkość, grawitację, klucze, rzeczywisty wpis `rola=elf`, poziom, podpowiedzi, gwiazdki i klawisze. Nie czyści innych danych przeglądarki. Sama rola pozostaje w Local Storage po odświeżeniu strony — przed kolejną grupą użyj pełnego resetu. Po opuszczeniu widoku ramka znika; animacja zatrzymuje się także w tle i po mecie.
+**Wnioski:** klient może zmienić parametry, wynik i rolę. Prawdziwy system liczy moc na serwerze z danych podpisanych przez stanowisko, rekord zapisuje tylko z podpisanych pomiarów, a rolę nadaje serwer po zalogowaniu. W Operacji Biegun panel pokazuje flagę lokalnie; dopiero serwer zatwierdza jej wpisanie. Publiczną flagę można podejrzeć lub przekazać — nie dowodzi samodzielnego wykonania ćwiczenia.
+
+**Izolacja:** sandbox bez `allow-same-origin`, brak sieci i bezpośredniego dostępu do sesji lub storage rodzica. Strona przekazuje ramce wyłącznie demonstracyjną rolę `mechanik`/`diagnosta`; ramka może poprosić tylko o jej reset do `mechanik`. Kanał nie przekazuje wyników, flag zaliczenia ani uprawnień Firebase. Nie zdejmuj sandboxa: Console w ramce służy etapom 1–2, a Application → Local Storage głównej strony etapowi 3. Wpis `rola=diagnosta` nie nadaje uprawnień organizatora.
+**Reset:** zawsze dostępny przycisk „Nowa drużyna (reset hamowni)” przywraca doładowanie, limit obrotów, wynik, rzeczywisty wpis `rola=mechanik`, etap, naruszenia i podpowiedzi. Nie czyści innych danych przeglądarki. Rola zostaje w Local Storage po odświeżeniu strony, więc przed kolejną grupą użyj resetu. Po opuszczeniu widoku ramka znika, a animacja zatrzymuje się w tle i po zakończeniu.
 **Plan B:** prowadzący pokazuje F12 na rzutniku. Za korzystanie z instrukcji nie odejmujemy punktów.
 
 ## 2 · Złam skarbiec — symulator haseł
@@ -79,7 +81,7 @@ AES-GCM w kodzie nie ukrywa odpowiedzi skutecznie, bo materiał klucza pochodzi 
 
 | Zadanie | Co uczniowie robią | Odpowiedź dydaktyczna |
 |---|---|---|
-| Mail | Wskazują pięć czerwonych flag | Reply-To, presja w temacie, prośba o przelew i tajemnicę, obca domena, `.pdf.exe` |
+| Skrzynka księgowej | Oceniają 5 maili: phishing czy wiarygodny | 3 phishingi: „prezes” z Reply-To i SPF fail, podpis dokumentu z obcej domeny (SPF pass nie znaczy „bezpieczny”), „hasło wygasa” z podrobioną nazwą nadawcy. 2 wiarygodne: komunikat IT i faktura od znanego dostawcy. Nagłówki pod „Pokaż nagłówki”, prawdziwy adres linku po dotknięciu |
 | Portal (IDOR) | Zmieniają numer w atrapie adresu | Lista 1043 daje trop do konta 1337; portal nie sprawdza właściciela |
 | Logi | Wskazują pierwsze skuteczne wejście po zgadywaniu | 03:12:03, zewnętrzny adres, admin LOGIN OK po setkach FAIL |
 | 4 · North Pole SIEM (komputer w Sali 2) | Przeszukują zdarzenia, oddzielają szum od ataku i zgłaszają incydent; PIN z ekranu wpisują w terminalu drużyny | Alerty 03:10, 03:12 i 03:14; adres 185.220.101.7; konto admin; wejście 03:12:03; sesja S-7731; priorytet wysoki. Skan kont test/root, zaplanowana kopia, pomyłka Ani i VPN z MFA to szum. PIN: **481927** |
@@ -167,7 +169,9 @@ Fajne uzupełnienie w Sali 2 dla drużyn czekających na kącik stacji 4, przy `
 
 ## Zadania w drodze i zakończenie
 
-Zadania poboczne są opcjonalne, bez wpływu na ranking: Prezent czy pułapka, Hasło do sań, Szyfr elfów, Elf-bot (z drugim etapem o bezpieczeństwie agenta AI), SQL injection i **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu) oraz **Agent Grincha**. Łącznie 7 zadań i 190 pkt edukacyjnych.
+Zadania poboczne są opcjonalne, bez wpływu na ranking: Prezent czy pułapka, Hasło do sań, Szyfr elfów, Elf-bot (z drugim etapem o bezpieczeństwie agenta AI), SQL injection i **Przepełnienie sań** (buffer overflow: za długie imię kierowcy nadpisuje bajt uprawnień i cel lotu) oraz **Agent Grincha** i **Analiza incydentu**. Łącznie 8 zadań i 220 pkt edukacyjnych.
+
+**Analiza incydentu** (ok. 4 min): 5 zgłoszeń z objawami (crack gry z koparką, „zobacz moją grę” z infostealerem, ransomware, spyware, komputer w botnecie). W każdym dwa pytania: co to jest i jaka reakcja jest najbezpieczniejsza. Zaliczenie od 8/10, po każdej odpowiedzi krótkie „dlaczego”. Tylko opisy, nic nie jest pobierane ani uruchamiane.
 
 **Agent Grincha** (ok. 4 min) jest wzorowany na prawdziwym narzędziu ARTEX (2026). To otwarte narzędzie do testów bezpieczeństwa sterowane przez AI, nadużywane przez grupy powiązane z państwami. Agent w grze jest fikcyjny. Drużyna przechodzi 3 etapy:
 1. Czyta log ataku i rozpoznaje, co jest najgroźniejsze. Nie nowa technika, tylko tempo i praca w pętli.

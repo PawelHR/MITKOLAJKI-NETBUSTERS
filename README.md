@@ -23,7 +23,7 @@ Drużyny po 3–4 osoby przechodzą 4 laboratoria ze sprzętem, a między labora
 
 | Sala | Stacje | Na czym |
 |---|---|---|
-| **Sala 1** | 1 · Zhakuj grę, 2 · Złam skarbiec | komputery z `/#gra` i `/#skarbiec` |
+| **Sala 1** | 1 · Cyberhamownia, 2 · Złam skarbiec | komputery z `/#gra` i `/#skarbiec` |
 | **Sala 2** | 3 · Fałszywy Mikołaj (SOC i SIEM), 4 · Biuro Grincha | telefony uczniów + komputery z `/#siem`; pokaz stacji 4 z biurkiem, Flipperem i czytnikiem |
 | **Telewizor / projektor** | — | `/#ekran`: ranking szkół, najlepsze drużyny i tabela hakerów na żywo |
 
@@ -53,9 +53,9 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 
 | # | Laboratorium | Co robią uczniowie | Skąd flaga |
 |---|---|---|---|
-| 1 | Zhakuj grę | Grają w Skok Mikołaja w izolowanej piaskownicy `#gra`. Przepaść jest za szeroka, kluczy za mało, a meta jest tylko dla admina. Siłę skoku i klucze zmieniają w F12 → Console, ramka `about:srcdoc`. Poziom 3 robią bez konsoli: Application → Local Storage → adres strony gry → `rola`: `elf` → `admin`, bez odświeżania. Uczą się, że przeglądarce nie wolno ufać: wynik i uprawnienia musi sprawdzać serwer. | Na mecie trzeciego poziomu |
+| 1 | Cyberhamownia | Prototyp na rolkach hamowni w izolowanej piaskownicy `#gra`: obrotomierz, temperatura, wykres mocy i czas 0–100. Po uczciwym pomiarze pobijają rekord mocy, ustawiając `gra.doladowanie` w F12 → Console (ramka `about:srcdoc`). Potem podrabiają rekord 0–100 przez `gra.wynik.czas`, a na koniec bez konsoli zmieniają w Application → Local Storage `rola`: `mechanik` → `diagnosta`. Uczą się, że przeglądarce nie wolno ufać: wynik i uprawnienia musi sprawdzać serwer. | W panelu diagnosty po trzecim etapie |
 | 2 | Złam skarbiec | W symulatorze `#skarbiec` dobierają typ hasha (32 znaki hex), słownik i maskę. Samodzielnie porównują ustawienia i próbują kombinacji — bez podpowiedzi rozłożonych po sali. Po otwarciu skarbca porównują MD5, bcrypt i Argon2id i widzą, jak sól różnicuje hashe tego samego hasła. Dla chętnych projekt logowania do nowego skarbca: samo hasło, SMS, aplikacja albo passkey, sprawdzone na pięciu typach ataków. | Odzyskane hasło jest flagą |
-| 3 | Fałszywy Mikołaj | Śledztwo SOC całej drużyny, ze wspólnym postępem na serwerze. Na telefonach: czerwone flagi w mailu „Mikołaja”, podgląd cudzych list przez zmianę numeru w adresie (IDOR) i moment włamania w logach. Na komputerach w Sali 2: **North Pole SIEM** (`#siem`), czyli uproszczony prawdziwy SIEM. Przeszukują w nim ok. 480 zdarzeń zapytaniami `pole:wartość`, czytają histogram i alerty reguł korelacyjnych i oddzielają szum od ataku. Zgłoszenie incydentu (alerty, adres, konto, moment wejścia, sesja, priorytet) daje PIN, który wpisują w telefonie. Na koniec osobno układają reakcję na incydent. | W hubie śledztwa po reakcji |
+| 3 | Fałszywy Mikołaj | Śledztwo SOC całej drużyny, ze wspólnym postępem na serwerze. Na telefonach: skrzynka księgowej z 5 mailami (nagłówki, prawdziwe adresy linków, phishing czy wiarygodny), podgląd cudzych list przez zmianę numeru w adresie (IDOR) i moment włamania w logach. Na komputerach w Sali 2: **North Pole SIEM** (`#siem`), czyli uproszczony prawdziwy SIEM. Przeszukują w nim ok. 480 zdarzeń zapytaniami `pole:wartość`, czytają histogram i alerty reguł korelacyjnych i oddzielają szum od ataku. Zgłoszenie incydentu (alerty, adres, konto, moment wejścia, sesja, priorytet) daje PIN, który wpisują w telefonie. Na koniec osobno układają reakcję na incydent. | W hubie śledztwa po reakcji |
 | 4 | Biuro Grincha | Audytują biurko elfa: hasło na karteczce, odblokowany laptop, grafik dyżurów, znaleziony pendrive. Z grafiku ustalają, czyja karta otwiera warsztat. Pod nadzorem kopiują demonstracyjną kartę koła Flipperem i otwierają kopią czytnik UID `#drzwi`. Na koniec prowadzący podłącza do własnego laptopa „podrzucony pendrive” (BadUSB), który sam pisze ostrzeżenie w Notatniku. | Czytnik po zgodnym UID |
 
 **Drużyna sama wpisuje flagę ze strony stacji w odpowiednim labie, bez akceptacji prowadzącego.** To inny kod niż 6-znakowy kod dołączenia do drużyny. Prowadzący zachowuje tryb awaryjny z uzasadnieniem. Scenariusze minuta po minucie, sprzęt i plan B: **[STACJE.md](STACJE.md)**.
@@ -69,7 +69,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 | `/` | Drużyna, misja, sale, zadania, ranking |
 | `/#admin` | Logowanie organizatora, etapy, członkostwo, stacje, kontrola podejrzanych zaliczeń, CSV |
 | `/#ekran` | Publiczny ranking na żywo i tabela hakerów (punkty za zadania poboczne); logowanie nie jest potrzebne |
-| `/#gra` | Izolowana piaskownica Skoku Mikołaja |
+| `/#gra` | Izolowana piaskownica Cyberhamowni |
 | `/#skarbiec` | Komputery w Sali 1 (stacja 2): symulator haseł, sól, projekt zabezpieczeń logowania; odpowiedź to jawny rekwizyt |
 | `/#siem` | Komputery w Sali 2 (stacja 3): North Pole SIEM — zapytania, histogram, alerty, zgłoszenie incydentu i PIN zadania 4 |
 | `/#drzwi` | Demonstracyjny czytnik NFC i pełny ekran; konfiguracja tylko po logowaniu |
@@ -77,7 +77,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 ### Punkty
 
 - **Oficjalnie:** 100 za stację, maks. **400**.
-- **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30, Agent Grincha (agent AI w stylu ARTEX i wyciek kont) 30. Maksimum **190**. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
+- **Edukacyjnie, poza rankingiem:** Prezent czy pułapka 30, Hasło do sań 20, Szyfr elfów 20, Elf-bot (oba etapy) 30, SQL injection 30, Przepełnienie sań (buffer overflow) 30, Agent Grincha (agent AI w stylu ARTEX i wyciek kont) 30, Analiza incydentu (malware) 30. Maksimum **220**. Na rzutniku pokazuje je osobna tabela „Hakerzy”.
 - Ranking szkoły: dokładna średnia oficjalnych punktów drużyn z co najmniej jedną stacją. Zaokrąglamy tylko wyświetlanie. **Remis = wspólne miejsce**, bez premii za sumę czy liczbę drużyn.
 - CSV UTF-8 z BOM i średnikami, z zabezpieczeniem przed formułami w nazwach.
 
@@ -121,7 +121,7 @@ Zaliczenie flagą zapisuje członek drużyny atomowo ze statusem `true`, publicz
 
 **Kompromis flag:** strona pokazuje je po ćwiczeniu, ale ich publiczny moduł `station-flags.js` można podejrzeć, a flagę przekazać innej drużynie. Serwer sprawdza wartość, członkostwo, etap, termin i jednokrotność — nie udowadnia samodzielnego wykonania zadania. AES-GCM w skarbcu i w SIEM jest dekoracją dydaktyczną, nie tajnością: PIN SIEM, jak flagi, jest jawnym rekwizytem, który poprawne zgłoszenie incydentu odszyfrowuje, a telefon porównuje z hashem. Nie ma Functions, zewnętrznych usług AI ani płatnego serwera.
 
-Piaskownica gry ma `sandbox="allow-scripts"` **bez** `allow-same-origin`, blokadę sieci CSP i brak mostu do rankingu. Wąski kanał przekazuje jej wyłącznie demonstracyjną rolę `elf`/`admin` z wpisu `rola` w Local Storage; z ramki przyjmuje tylko reset tej roli do `elf`. Nie udostępnia innych danych storage ani sesji Firebase. Zmiana roli gry nie daje uprawnień organizatora. Pozostałe demonstracje też niczego naprawdę nie atakują. Używamy tylko sprzętu i kart koła, nigdy prywatnych kart, kont i danych uczniów.
+Piaskownica gry ma `sandbox="allow-scripts"` **bez** `allow-same-origin`, blokadę sieci CSP i brak mostu do rankingu. Wąski kanał przekazuje jej wyłącznie demonstracyjną rolę `mechanik`/`diagnosta` z wpisu `rola` w Local Storage; z ramki przyjmuje tylko reset tej roli do `mechanik`. Nie udostępnia innych danych storage ani sesji Firebase. Zmiana roli gry nie daje uprawnień organizatora. Pozostałe demonstracje też niczego naprawdę nie atakują. Używamy tylko sprzętu i kart koła, nigdy prywatnych kart, kont i danych uczniów.
 
 ### Odczyty i offline
 

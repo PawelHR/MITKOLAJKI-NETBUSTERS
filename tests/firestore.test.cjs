@@ -244,7 +244,7 @@ test('wyłączona flaga oraz samo utworzenie audytu bez statusu nie są zaliczen
 test('usunięte zadanie p9 nie przyjmuje nowych zaliczeń, historia nie blokuje pozostałych',async()=>{
   const r=doc(db('alice'),'teams',id);await assertFails(updateDoc(r,{'side.p9':true}));
   await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'teams',id),{'side.p9':true}));await assertSucceeds(updateDoc(r,{'side.p10':true}));
-  await assertSucceeds(updateDoc(r,{'side.p11':true}));await assertFails(updateDoc(r,{'side.p11':false}));await assertFails(updateDoc(r,{'side.p12':true}));
+  await assertSucceeds(updateDoc(r,{'side.p11':true}));await assertFails(updateDoc(r,{'side.p11':false}));await assertSucceeds(updateDoc(r,{'side.p12':true}));await assertFails(updateDoc(r,{'side.p13':true}));
 });
 test('cztery flagi różnych labów dają dokładnie cztery statusy i gotowość do finału',async()=>{
   for(const s of ['s1','s2','s3','s4'])await assertSucceeds(flagBatch('alice',s,'FLAG_'+s.toUpperCase()+'_TEST'));

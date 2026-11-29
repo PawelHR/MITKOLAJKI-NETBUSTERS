@@ -115,11 +115,11 @@ test('limit oczekiwania na serwer nie blokuje lokalnego zakończenia sesji',asyn
   const h=sessionHarness({paired:true});h.context.setTimeout=fn=>setTimeout(fn,0);h.run('writeBatch=()=>({delete(){},commit:()=>new Promise(()=>{})})');
   await h.run('endComputerSession()');assert.equal(h.session.size,0);assert.equal(h.run('S.user.uid'),'fresh');assert.match(h.run('S.notice'),/Nie potwierdzono odłączenia/);
 });
-test('w grze jest 7 zadań pobocznych i 190 pkt edukacyjnych; bez ClickFix, zdjęcia, pierników i GTA',()=>{
+test('w grze jest 8 zadań pobocznych i 220 pkt edukacyjnych; bez ClickFix, zdjęcia, pierników i GTA',()=>{
   const h=harness();assert.equal(h.run('typeof sideClickFix'),'undefined');
-  assert.equal(h.run('SIDE.length'),7);assert.equal(h.run('visibleSide().reduce((n,s)=>n+s.max,0)'),190);
+  assert.equal(h.run('SIDE.length'),8);assert.equal(h.run('visibleSide().reduce((n,s)=>n+s.max,0)'),220);
   for(const fn of ['sideVice','sidePhoto','sideQrHint','renderTrap'])assert.equal(h.run('typeof '+fn),'undefined',fn);
-  assert.deepEqual(JSON.parse(JSON.stringify(h.run('SIDE.map(s=>s.id)'))),['p1','p2','p3','p6','p7','p10','p11']);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.run('SIDE.map(s=>s.id)'))),['p1','p2','p3','p6','p7','p10','p11','p12']);
   assert.equal(h.run('SIDE.some(s=>s.id==="p9")'),false);
 });
 test('agent: wykrycie, minimalne uprawnienia, blokada i człowiek wymagane łącznie',async()=>{
@@ -236,7 +236,7 @@ test('laby mają etykietę Do zrobienia; terminal bez sygnału 06 i usuniętych 
   const h=harness();h.run('S.code="ABCD";ls.set("ob_team",S.code);S.user={uid:"a",isAnonymous:true};S.teamLoaded=true;S.team={id:S.code,name:"Elfy",unlocked:{s1:true},side:{p8:true}};rankingCard=()=>null;renderHome()');
   assert.ok(h.app.textContent.includes('Do zrobienia'));assert.ok(!h.app.textContent.includes('zablokowana'));
   for(const gone of ['Grand Scam','sygnał 06','Co zdradza zdjęcie','Darmowe pierniki'])assert.ok(!h.app.textContent.includes(gone),gone);
-  assert.ok(h.app.textContent.includes('/7'),'licznik zadań');
+  assert.ok(h.app.textContent.includes('/8'),'licznik zadań');
   h.run('renderSide("p8")');assert.ok(!h.app.textContent.includes('Grand Scam'),'bezpośrednie wejście wraca do terminala');
 });
 test('elf-bot, etap 2: pytanie zamiast klikania w prompt; błędna odpowiedź tłumaczy, bez zdania o „ignoruj atak”',async()=>{
@@ -265,74 +265,35 @@ test('rzutnik: remis drużyn 1,1,3 i wspólne wyróżnienie szkół na pierwszym
   assert.deepEqual(h.elements().filter(e=>e.tagName==='TR').map(e=>e.children[0].textContent),['1','1','3']);
   assert.equal(h.elements().filter(e=>e.className==='school first').length,2);h.clean();
 });
-test('gra: prawdziwy wpis rola synchronizuje się z ramką; kanał nie ujawnia innych danych i przyjmuje tylko reset z tej ramki',()=>{
+test('hamownia: prawdziwy wpis rola synchronizuje się z ramką; kanał nie ujawnia innych danych i przyjmuje tylko reset z tej ramki',()=>{
   const h=harness(),listeners=new Map(),messages=[];let tick,cleared=false;
   h.context.window.addEventListener=(type,fn)=>listeners.set(type,fn);
   h.context.window.removeEventListener=(type,fn)=>{if(listeners.get(type)===fn)listeners.delete(type);};
   h.context.setInterval=fn=>{tick=fn;return 123;};h.context.clearInterval=id=>{cleared=id===123;};h.context.cancelAnimationFrame=()=>{};
   const frame=new Element('iframe');frame.contentWindow={postMessage:(data,target)=>messages.push({data,target})};h.context.frame=frame;
   h.run('ls.set("private-test","NIE_WYSYLAJ");gameBridgeCleanup=bridgeGameRole(frame)');
-  assert.equal(h.storage.get('rola'),'elf');assert.equal(messages.at(-1).data.role,'elf');
+  assert.equal(h.storage.get('rola'),'mechanik');assert.equal(messages.at(-1).data.role,'mechanik');
   const count=messages.length;tick();assert.equal(messages.length,count,'bez zmian nie wysyłamy wiadomości');
-  h.storage.set('rola','admin');tick();assert.equal(messages.at(-1).data.role,'admin');
+  h.storage.set('rola','diagnosta');tick();assert.equal(messages.at(-1).data.role,'diagnosta');
   assert.deepEqual(Object.keys(messages.at(-1).data).sort(),['role','type']);assert.ok(!JSON.stringify(messages).includes('NIE_WYSYLAJ'));
   const send=data=>listeners.get('message')({source:frame.contentWindow,data});
-  listeners.get('message')({source:{},data:{type:'biegun-game-reset-role'}});assert.equal(h.storage.get('rola'),'admin');
-  send({type:'biegun-game-reset-role',key:'private-test'});assert.equal(h.storage.get('rola'),'admin');
-  send({type:'biegun-game-role',role:'admin'});assert.equal(h.storage.get('rola'),'admin');
-  send({type:'biegun-game-reset-role'});assert.equal(h.storage.get('rola'),'elf');assert.equal(h.storage.get('private-test'),'NIE_WYSYLAJ');
-  h.storage.set('rola','NIEZNANA');tick();assert.equal(messages.at(-1).data.role,'elf');
+  listeners.get('message')({source:{},data:{type:'biegun-game-reset-role'}});assert.equal(h.storage.get('rola'),'diagnosta');
+  send({type:'biegun-game-reset-role',key:'private-test'});assert.equal(h.storage.get('rola'),'diagnosta');
+  send({type:'biegun-game-role',role:'diagnosta'});assert.equal(h.storage.get('rola'),'diagnosta');
+  send({type:'biegun-game-reset-role'});assert.equal(h.storage.get('rola'),'mechanik');assert.equal(h.storage.get('private-test'),'NIE_WYSYLAJ');
+  h.storage.set('rola','NIEZNANA');tick();assert.equal(messages.at(-1).data.role,'mechanik');
   h.run('stopGame()');assert.equal(cleared,true);assert.equal(listeners.size,0);assert.equal(frame.events.load,undefined);
 });
-test('gra: ramka ufa tylko roli od rodzica; reset żąda wyłącznie rola=elf',()=>{
+test('hamownia: ramka ufa tylko roli od rodzica; reset żąda wyłącznie rola=mechanik',()=>{
   const h=harness(),messages=[];let receive;
   h.context.parent={postMessage:(data,target)=>messages.push({data,target})};h.context.window.addEventListener=(type,fn)=>{if(type==='message')receive=fn;};
-  h.run('globalThis.client=gameRoleClient("elf")');assert.equal(h.run('client.read()'),'elf');
-  receive({source:{},data:{type:'biegun-game-role',role:'admin'}});assert.equal(h.run('client.read()'),'elf');
+  h.run('globalThis.client=gameRoleClient("mechanik")');assert.equal(h.run('client.read()'),'mechanik');
+  receive({source:{},data:{type:'biegun-game-role',role:'diagnosta'}});assert.equal(h.run('client.read()'),'mechanik');
   const fromParent=data=>receive({source:h.context.parent,data});
-  fromParent({type:'biegun-game-role',role:'root'});fromParent({type:'biegun-game-role',role:'admin',extra:true});assert.equal(h.run('client.read()'),'elf');
-  fromParent({type:'biegun-game-role',role:'admin'});assert.equal(h.run('client.read()'),'admin');
-  h.run('client.reset()');assert.equal(h.run('client.read()'),'elf');
+  fromParent({type:'biegun-game-role',role:'admin'});fromParent({type:'biegun-game-role',role:'diagnosta',extra:true});assert.equal(h.run('client.read()'),'mechanik');
+  fromParent({type:'biegun-game-role',role:'diagnosta'});assert.equal(h.run('client.read()'),'diagnosta');
+  h.run('client.reset()');assert.equal(h.run('client.read()'),'mechanik');
   assert.deepEqual(JSON.parse(JSON.stringify(messages)),[{data:{type:'biegun-game-reset-role'},target:'*'}]);
-});
-function platformGame(){
-  const h=harness();let next=null,clock=0;const painted=[];
-  h.context.window.removeEventListener=()=>{};
-  const create=h.context.document.createElement;
-  h.context.document.createElement=tag=>{
-    const el=create(tag);
-    if(tag==='canvas'){el.focus=()=>{};el.getContext=()=>({createLinearGradient:()=>({addColorStop(){}}),fillRect(){},fillText(text){painted.push(text);}});}
-    return el;
-  };
-  h.context.document.addEventListener=()=>{};h.context.document.hidden=false;
-  h.context.performance={now:()=>clock};h.context.requestAnimationFrame=callback=>{next=callback;return 1;};h.context.cancelAnimationFrame=()=>{next=null;};h.context.roleClient={read:()=> 'elf',reset(){}};
-  // Jedyny dodatek testowy to odczyt pozycji; fizyka i pętla pochodzą z prawdziwej gry.
-  const source=h.run('renderVulnerableGame.toString()').replace('const cv =','globalThis.gameProbe=()=>({x:p.x,y:p.y,vy:p.vy,cur,deaths,on:p.on});const cv =');
-  h.run('('+source+')()');
-  const tick=(count=1)=>{for(let i=0;i<count;i++){const callback=next;next=null;clock+=16;assert.ok(callback);callback();}};
-  const key=(name,down=true)=>h.run((down?'gameKeyDown':'gameKeyUp')+'({key:'+JSON.stringify(name)+',preventDefault(){}})');
-  return {...h,tick,key,painted,probe:()=>h.run('gameProbe()')};
-}
-for(const strength of [9,18,100])test('gra: skok '+strength+' pozostaje na planszy; pierwsza przepaść wymaga zmiany siły',()=>{
-  const h=platformGame();h.run('window.gra.silaSkoku='+strength);h.key('ArrowRight');h.tick(88);assert.equal(h.probe().x,382);
-  h.key(' ');h.tick();h.key(' ',false);let minY=h.probe().y;
-  for(let i=0;i<145;i++){h.tick();minY=Math.min(minY,h.probe().y);}
-  assert.ok(minY>=8,'postaci nie ma ponad sufitem');
-  if(strength===9){assert.equal(h.probe().cur,0);assert.ok(h.probe().deaths>0);}
-  else{assert.equal(h.probe().cur,1,'da się przejść do poziomu 2');assert.equal(h.probe().deaths,0);}
-  assert.ok(!h.painted.some(text=>/przepaść.*px/.test(text)));h.run('stopGame()');
-});
-test('gra: sufit działa także po zmianie grawitacji podczas lotu',()=>{
-  const h=platformGame();h.run('window.gra.silaSkoku=100');h.key(' ');h.tick();h.key(' ',false);h.tick(10);h.run('window.gra.grawitacja=0.05');
-  for(let i=0;i<100;i++){h.tick();assert.ok(h.probe().y>=8);}h.run('stopGame()');
-});
-test('gra: skok 18 nie wymaga odbicia z dokładnością do jednej klatki na krawędzi',()=>{
-  const h=platformGame();h.run('window.gra.silaSkoku=18');h.key('ArrowRight');h.tick(80);assert.equal(h.probe().x,350);
-  h.key(' ');h.tick();h.key(' ',false);h.tick(140);assert.equal(h.probe().cur,1);assert.equal(h.probe().deaths,0);h.run('stopGame()');
-});
-test('gra: instrukcja pokazuje listę top → about:srcdoc, podpowiedź zaleca 18',async()=>{
-  const h=platformGame();assert.match(h.app.textContent,/Pierwszy raz w DevTools/);assert.match(h.app.textContent,/gra is not defined/);
-  for(let i=0;i<3;i++)await h.click('Podpowiedź');assert.match(h.app.textContent,/gra\.silaSkoku = 18/);assert.ok(!h.app.textContent.includes('gra.silaSkoku = 25'));h.run('stopGame()');
 });
 test('skarbiec: kolejne porażki nie odsyłają do kalendarza, zdjęcia ani karteczek w sali',async t=>{
   const h=harness();h.run('Object.assign(VS,{type:"sha1",dict:"reindeer",mask:"d2",kase:"upper"});renderVault()');t.after(()=>h.run('clearInterval(vaultTimer)'));
@@ -400,4 +361,63 @@ test('agent Grincha (ARTEX): pytanie o tempo, jedna dziura wystarczy, plan po wy
   for(const t of ['Włączyć 2FA','Uważać na SMS','zastrzec go w mObywatelu'])await h.click(t);
   await h.click('Zatwierdź plan');assert.ok(h.app.textContent.includes('Na serio: ARTEX'));assert.ok(h.app.textContent.includes('9 z 10'));
   assert.deepEqual(Array.from(h.context.saved),['side.p11']);h.clean();
+});
+function dynoGame(role='mechanik'){
+  const h=harness();let next=null,clock=0;const painted=[];
+  h.context.window.removeEventListener=()=>{};
+  const create=h.context.document.createElement;
+  // Płótno: każda metoda rysowania jest no-opem, gradienty mają addColorStop, napisy zapisujemy.
+  const ctx=new Proxy({},{get:(t,k)=>k==='fillText'?(text=>painted.push(String(text))):/Gradient$/.test(String(k))?()=>({addColorStop(){}}):()=>{},set:()=>true});
+  h.context.document.createElement=tag=>{const el=create(tag);if(tag==='canvas'){el.focus=()=>{};el.getContext=()=>ctx;}return el;};
+  h.context.document.addEventListener=()=>{};h.context.document.hidden=false;h.context.document.activeElement=null;
+  h.context.performance={now:()=>clock};h.context.requestAnimationFrame=callback=>{next=callback;return 1;};h.context.cancelAnimationFrame=()=>{next=null;};
+  h.context.roleNow=role;h.run('globalThis.roleClient={read:()=>roleNow,reset(){roleNow="mechanik"}}');
+  h.run('renderVulnerableGame()');
+  const tick=(count=1)=>{for(let i=0;i<count;i++){const callback=next;next=null;clock+=16;assert.ok(callback);callback();}};
+  const measure=async()=>{await h.click('Start pomiaru');tick(Math.ceil(h.run('DYNO.runMs')/16)+2);};
+  return {...h,tick,measure,painted};
+}
+test('hamownia: model silnika — seryjnie poniżej rekordu, tuning go bije, 0–100 nie spada poniżej limitu przyczepności',()=>{
+  const h=harness();const base=h.run('dynoSim(1,6800)'),tuned=h.run('dynoSim(2.5,6800)'),max=h.run('dynoSim(6,12000)');
+  assert.ok(base.moc>150&&base.moc<h.run('DYNO.recordKm'),'seryjnie '+base.moc);assert.ok(tuned.moc>h.run('DYNO.recordKm'),'tuning '+tuned.moc);
+  assert.ok(max.czas>=h.run('DYNO.minTime'));assert.ok(h.run('DYNO.minTime')>h.run('DYNO.recordTime'),'rekordu czasu nie da się pobić uczciwie');
+  for(const bad of ['"abc"','NaN','-5','1e9'])assert.ok(Number.isFinite(h.run('dynoSim('+bad+',6800)').moc),bad);
+});
+test('hamownia: trzy naruszenia po kolei — tuning, fałszywy rekord, rola diagnosty — i flaga labu 1',async()=>{
+  const h=dynoGame();assert.match(h.app.textContent,/Cyberhamownia/);assert.match(h.app.textContent,/about:srcdoc/);h.clean();
+  assert.ok(!/tablic|Wyślij wynik/i.test(h.app.textContent),'bez tablicy rekordów i przycisku wysyłania');
+  await h.measure();assert.match(h.app.textContent,/Naruszenia: 0\/3/);assert.ok(h.run('window.gra.wynik.moc')<412);
+  h.run('window.gra.wynik.czas=1.9');h.tick(3);assert.match(h.app.textContent,/Naruszenia: 0\/3/,'fałszywy czas liczy się dopiero w etapie 2');
+  h.run('window.gra.doladowanie=2.5');await h.measure();assert.match(h.app.textContent,/Naruszenia: 1\/3/);assert.match(h.app.textContent,/Etap 2/);
+  h.tick(3);assert.match(h.app.textContent,/Naruszenia: 1\/3/,'uczciwy czas nie bije rekordu');
+  h.run('window.gra.wynik.czas=1.9');h.tick();assert.match(h.app.textContent,/Naruszenia: 2\/3/);assert.match(h.app.textContent,/1,9 s/);
+  await h.click('Panel diagnosty');assert.match(h.app.textContent,/Naruszenia: 2\/3/,'mechanik nie wchodzi');
+  h.context.roleNow='diagnosta';await h.click('Panel diagnosty');
+  assert.match(h.app.textContent,/Naruszenia: 3\/3/);assert.match(h.app.textContent,/P0234/);assert.ok(h.app.textContent.includes(h.run('STATION_FLAGS.s1')));h.clean();
+  await h.click('Nowa drużyna');assert.equal(h.run('window.gra.doladowanie'),1);assert.equal(h.run('window.gra.wynik'),null);assert.equal(h.context.roleNow,'mechanik');assert.match(h.app.textContent,/Naruszenia: 0\/3/);
+  h.run('stopGame()');
+});
+test('hamownia: diagnosta bez etapów 1–2 nie dostaje flagi; podpowiedzi prowadzą do konsoli i Local Storage',async()=>{
+  const h=dynoGame('diagnosta');await h.click('Panel diagnosty');assert.ok(!h.app.textContent.includes(h.run('STATION_FLAGS.s1')));
+  for(let i=0;i<3;i++)await h.click('Podpowiedź');assert.match(h.app.textContent,/gra\.doladowanie = 2\.5/);h.run('stopGame()');
+});
+test('SOC zadanie 1: skrzynka z 5 mailami, nagłówki i prawdziwy adres linku; zła ocena nie zdradza odpowiedzi',async()=>{
+  const h=harness();const saved=[];h.run('S3={open:true};globalThis.saveProgress=async p=>{saved.push(p)};renderS3Mail()');h.context.saved=saved;
+  assert.match(h.app.textContent,/Skrzynka księgowej/);assert.equal(h.elements().filter(e=>e.className?.includes?.('inbox-row')).length,5);
+  await h.click('Pokaż nagłówki');assert.match(h.app.textContent,/Reply-To: mikolaj\.pilne@poczta-biegun\.top/);
+  await h.click('Zatwierdź przelew');assert.match(h.app.textContent,/zatwierdz-przelew\.top/);
+  await h.click('Wiarygodny');assert.match(h.app.textContent,/Nie\. Sprawdźcie jeszcze raz/);assert.ok(!/Phishing — dobrze/.test(h.app.textContent));
+  const answers={'PILNE':true,'Podpisz dokument':true,'Przerwa w systemie':false,'hasło do poczty':true,'Faktura FV':false};
+  for(const [subj,bad] of Object.entries(answers)){await h.click(subj);await h.click(bad?'To phishing':'Wiarygodny');}
+  await new Promise(r=>setImmediate(r));assert.match(h.app.textContent,/3 maile phishingowe, 2 wiarygodne/);
+});
+test('analiza incydentu (malware): 5 przypadków, 10 odpowiedzi, zaliczenie od 8, zapis side.p12',async()=>{
+  const h=harness();h.run('S.team={side:{}};sideMalware("p12")');h.clean();
+  assert.match(h.app.textContent,/Przypadek 1\/5/);
+  const cases=h.run('MALWARE.map(c=>[c.type,c.act])');
+  for(const [type,act] of cases){await h.click(type);await h.click(act);h.clean();await h.click(h.app.textContent.includes('Pokaż wynik')?'Pokaż wynik':'Następny przypadek');}
+  assert.match(h.app.textContent,/10\/10/);assert.deepEqual(Array.from(h.context.saved),['side.p12']);
+  const f=harness();f.run('S.team={side:{}};sideMalware("p12")');
+  for(const c of f.run('MALWARE.map(c=>[c.types.find(t=>t!==c.type),c.acts.find(t=>t!==c.act)])')){await f.click(c[0]);await f.click(c[1]);await f.click(f.app.textContent.includes('Pokaż wynik')?'Pokaż wynik':'Następny przypadek');}
+  assert.match(f.app.textContent,/Potrzeba co najmniej 8/);assert.equal(f.context.saved.length,0);
 });
