@@ -49,9 +49,30 @@ test('tryb komputerowy: prywatny stan tylko w sessionStorage, odświeżenie zach
   h.run('clearPrivateSession()');for(const key of ['ob_team','ob_nick','ob_device','ob_pair']){assert.equal(storage.has(key),false);assert.equal(session.has(key),false);}
   const own=harness();own.run('teamStore.set("ob_team","WXYZ")');assert.equal(own.storage.get('ob_team'),'WXYZ');
 });
-test('wybór wspólnego komputera zmienia trwałość Auth i tworzy nowy anonimowy UID',async()=>{
+test('wybór wspólnego komputera zmienia tylko trwałość Auth: bez sieci, wylogowania i nowego UID',async()=>{
   const h=harness();h.run('S.user={uid:"old",isAnonymous:true};globalThis.calls=[];browserSessionPersistence="session";browserLocalPersistence="local";setPersistence=async(a,p)=>calls.push(p);signOut=async()=>calls.push("out");signInAnonymously=async()=>{S.user={uid:"new",isAnonymous:true}};render=()=>{}');
-  await h.run('changeTerminalMode("computer")');assert.equal(h.storage.get('ob_mode'),'computer');assert.equal(h.run('S.user.uid'),'new');assert.deepEqual(Array.from(h.context.calls),['session','out']);
+  h.run('navigator.onLine=false');await h.run('changeTerminalMode("computer")');assert.equal(h.storage.get('ob_mode'),'computer');assert.equal(h.run('S.user.uid'),'old');assert.deepEqual(Array.from(h.context.calls),['session']);
+  await h.run('changeTerminalMode("personal")');assert.equal(h.storage.get('ob_mode'),'personal');assert.equal(h.run('S.user.uid'),'old');assert.deepEqual(Array.from(h.context.calls),['session','local']);
+});
+test('błąd trwałości Auth jest widoczny i nie zmienia trybu ani konta',async()=>{
+  const h=harness();h.run('S.user={uid:"old",isAnonymous:true};browserSessionPersistence="session";setPersistence=async()=>{throw {code:"auth/web-storage-unsupported"}};render=()=>put(terminalModeCard())');
+  await h.run('changeTerminalMode("computer")');assert.equal(h.storage.has('ob_mode'),false);assert.equal(h.run('S.user.uid'),'old');assert.equal(h.run('S.authChanging'),false);assert.match(h.app.textContent,/auth\/web-storage-unsupported/);assert.match(h.app.textContent,/Wybrany tryb: Własne urządzenie/);
+});
+test('zablokowany storage zgłasza błąd zamiast pozornego kliknięcia przycisku',async()=>{
+  const h=harness();h.run('S.user={uid:"old",isAnonymous:true};sessionStorage.setItem=()=>{throw {name:"SecurityError"}};render=()=>put(terminalModeCard())');
+  await h.run('changeTerminalMode("computer")');assert.equal(h.storage.has('ob_mode'),false);assert.match(h.app.textContent,/SecurityError/);assert.equal(h.run('S.authChanging'),false);
+});
+test('przycisk wybranego trybu ma stan aria-pressed i osobny opis',async()=>{
+  const h=harness(new Map([['ob_mode','computer']]));h.run('S.user={isAnonymous:true};put(terminalModeCard())');
+  assert.equal(h.elements().find(e=>e.tagName==='BUTTON'&&e.textContent==='Wspólny komputer').attrs['aria-pressed'],'true');assert.match(h.app.textContent,/Wybrany tryb: Wspólny komputer/);
+});
+test('zmiana Auth w innej karcie nie powoduje automatycznego tworzenia kont w pętli',async()=>{
+  const h=harness();h.run('authObserved=true;S.user={uid:"old",isAnonymous:true};S.code="ABCD";S.team={name:"Prywatna"};globalThis.signins=0;signInAnonymously=async()=>signins++;render=()=>{}');
+  await h.run('handleAuthState(null)');assert.equal(h.context.signins,0);assert.equal(h.run('S.team'),null);assert.equal(h.run('S.code'),'');assert.match(h.run('S.error'),/innej karcie/);
+});
+test('utrata Auth podczas zmiany trybu kończy się komunikatem, nie wiecznym ładowaniem',async()=>{
+  const h=harness();h.run('S.user={uid:"old",isAnonymous:true};browserSessionPersistence="session";setPersistence=async()=>{await handleAuthState(null)};render=()=>{}');
+  await h.run('changeTerminalMode("computer")');assert.equal(h.run('S.authChanging'),false);assert.match(h.run('S.error'),/inna karta/);
 });
 test('parowanie UI: sprawdzenie kodu wymaga osobnej zgody; sparowany komputer nie oferuje dalszego parowania',async()=>{
   const h=harness();h.run('S.user={uid:"alice",isAnonymous:true};S.code="ABCD";S.config.phase="main";doc=(...a)=>a;getDocFromServer=async()=>({exists:()=>true,data:()=>({state:"waiting",by:"pc",createdAt:{toMillis:()=>Date.now()}})});globalThis.approved=[];approveDevicePair=async code=>approved.push(code);render=()=>put(deviceCard());render()');

@@ -99,7 +99,7 @@ td.num,th.num{text-align:right}
 .tablewrap{overflow-x:auto}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{font:600 .9rem var(--f-body);background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:8px 14px;cursor:pointer}
-.tab[aria-selected="true"]{background:var(--gold);color:#1d1606;border-color:var(--gold)}
+.tab[aria-selected="true"],.tab[aria-pressed="true"]{background:var(--gold);color:#1d1606;border-color:var(--gold)}
 .members{display:flex;flex-wrap:wrap;gap:6px}
 .screen{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:start}
 @media (max-width:900px){.screen{grid-template-columns:1fr}}
@@ -344,6 +344,33 @@ function ranking(){
 }
 
 /* ===================== FIREBASE ===================== */
+let authObserved=false;
+async function handleAuthState(user){
+  const initial=!authObserved;authObserved=true;
+  S.user=user;S.isAdmin=false;adminDetail=null;
+  pairApproval=null;deviceRevokeAsk=false;
+  stopDeviceWatch();stopPairWatch();
+  unsubTeam?.();unsubMembers?.();unsubTeam=unsubMembers=null;
+  doorAbort?.abort();doorRoot=null;doorLearn=false;
+  if(!user){
+    if(S.ending||S.authChanging)return render();
+    if(!initial){
+      // Zmiana trwałości w innej karcie może wylogować ten widok.
+      // Nie twórz konta automatycznie: wywołałoby kolejne zmiany Auth w pozostałych kartach.
+      S.error='Sesja została zakończona lub zmieniona w innej karcie. Odśwież tę kartę, aby rozpocząć nową sesję.';
+      leaveLocal('');return;
+    }
+    render();
+    try{await signInAnonymously(S.auth);}catch(e){S.error='Nie mogę połączyć się z serwerem gry. Sprawdź internet i odśwież stronę.';render();}
+    return;
+  }
+  if(!user.isAnonymous){
+    try{S.isAdmin=(await getDocFromServer(doc(S.db,'admins',user.uid))).exists();S.roleError=false;}catch(e){S.isAdmin=false;S.roleError=true;}
+  }
+  if(S.code&&(user.isAnonymous||S.isAdmin))await restoreTeam(S.code);
+  else if(computerMode()&&teamStore.get('ob_pair'))watchPair(teamStore.get('ob_pair'));
+  render();
+}
 async function boot(){
   if (route() === 'gra') { renderGame(); return; }
   if (bootStarted) return; bootStarted=true;
@@ -356,30 +383,11 @@ async function boot(){
   if (!cfg){ put(h("h1",null,"Operacja Biegun"), h("div",{class:"msg err"},"Brak konfiguracji Firebase. Wgraj stronę na Firebase Hosting albo wklej konfigurację w MANUAL_CONFIG.")); return; }
   S.fb = initializeApp(cfg); S.auth = getAuth(S.fb); S.db = local ? initializeFirestore(S.fb,{experimentalForceLongPolling:true}) : getFirestore(S.fb);
   if (local) { connectAuthEmulator(S.auth,'http://127.0.0.1:9099',{disableWarnings:true}); connectFirestoreEmulator(S.db,'127.0.0.1',8080); }
-  if(computerMode())await setPersistence(S.auth,browserSessionPersistence);
-  onAuthStateChanged(S.auth, async user => {
-    S.user=user; S.isAdmin=false; adminDetail=null;
-    pairApproval=null;deviceRevokeAsk=false;
-    stopDeviceWatch();stopPairWatch();
-    unsubTeam?.();unsubMembers?.();unsubTeam=unsubMembers=null;
-    if (!user){
-      unsubTeam?.();unsubMembers?.();unsubTeam=unsubMembers=null;
-      doorAbort?.abort();doorRoot=null;doorLearn=false;
-      render();
-      if(S.ending||S.authChanging)return;
-      try { await signInAnonymously(S.auth); } catch(e){ S.error = "Nie mogę połączyć się z serwerem gry. Sprawdź internet i odśwież stronę."; render(); }
-      return;
-    }
-    S.user = user; S.isAdmin = false;
-    adminDetail=null; doorAbort?.abort(); doorRoot=null; doorLearn=false;
-    if (!user.isAnonymous){
-      try { S.isAdmin = (await getDocFromServer(doc(S.db,"admins",user.uid))).exists(); S.roleError=false; } catch(e){ S.isAdmin = false; S.roleError=true; }
-    }
-    unsubTeam?.(); unsubMembers?.(); unsubTeam = unsubMembers = null;
-    if(S.code&&(user.isAnonymous||S.isAdmin))await restoreTeam(S.code);
-    else if(computerMode()&&teamStore.get('ob_pair'))watchPair(teamStore.get('ob_pair'));
-    render();
-  });
+  if(computerMode()){
+    try{await setPersistence(S.auth,browserSessionPersistence);}
+    catch(e){S.error='Nie można uruchomić sesji wspólnego komputera. Zezwól tej stronie na przechowywanie danych i odśwież kartę.';return render();}
+  }
+  onAuthStateChanged(S.auth,handleAuthState);
   onSnapshot(doc(S.db,"config","main"), s=>{ S.config = s.exists() ? s.data() : {}; refresh(); }, ()=>{ S.error='Nie można pobrać etapu wydarzenia.'; refresh(); });
   render();
 }
@@ -510,14 +518,19 @@ async function joinTeam(code, nick){
   return teamId;
 }
 async function changeTerminalMode(mode){
-  if(S.code||S.ending||S.authChanging||!S.user?.isAnonymous)return;
-  S.authChanging=true;stopPairWatch();clearPrivateSession();S.nick='';S.pair=null;render();
+  if(!['personal','computer'].includes(mode)||S.code||S.ending||S.authChanging||!S.user?.isAnonymous)return;
+  S.authChanging=true;S.error='';render();
   try{
+    // Sprawdź storage jawnie: ls.set celowo połyka błędy i nie nadaje się do tej operacji.
+    const key='ob_storage_check';
+    for(const store of [localStorage,sessionStorage]){try{store.setItem(key,'ok');if(store.getItem(key)!=='ok')throw new Error('STORAGE_BLOCKED');}finally{store.removeItem(key);}}
     await setPersistence(S.auth,mode==='computer'?browserSessionPersistence:browserLocalPersistence);
-    ls.set('ob_mode',mode);await signOut(S.auth);await signInAnonymously(S.auth);
+    localStorage.setItem('ob_mode',mode);stopPairWatch();clearPrivateSession();S.nick='';S.pair=null;
+    // Przed dołączeniem zmieniamy wyłącznie trwałość istniejącej sesji.
+    // Nowe konto jest potrzebne po zakończeniu sesji, nie po wyborze przycisku.
     S.notice=mode==='computer'?'Tryb wspólnego komputera. Przed odejściem zakończ sesję.':'Tryb własnego urządzenia.';
-  }catch(e){S.error='Nie udało się przygotować sesji. Sprawdź połączenie i odśwież stronę.';}
-  finally{S.authChanging=false;render();}
+  }catch(e){S.error='Nie udało się zmienić trybu urządzenia. Zezwól tej stronie na przechowywanie danych (cookies i dane witryn), zamknij pozostałe karty gry i odśwież stronę. Błąd: '+(String(e.code||e.name||'STORAGE_BLOCKED').replace(/[^a-zA-Z0-9_/-]/g,'').slice(0,70))+'.';}
+  finally{S.authChanging=false;if(!S.user&&!S.error)S.error='Sesję zmieniła inna karta gry. Zamknij pozostałe karty i odśwież tę stronę.';render();}
 }
 async function startDevicePair(){
   if(!computerMode()||S.code||S.ending||S.authChanging)throw new Error('PAIR_MODE');
@@ -675,7 +688,7 @@ function flagCard(id){
 function renderPlayer(){
   app.className = "wrap";
   if(S.ending||S.authChanging)return put(header(),h('p',{role:'status'},'Przygotowuję bezpieczną sesję urządzenia…'));
-  if (!S.user){ put(header(), S.notice?h('p',{class:'msg'},S.notice):null,S.error ? h("div",{class:"msg err"},S.error) : h("p",{class:"muted"},"Łączę z Centrum Logistyki Mikołaja…")); return; }
+  if (!S.user){ put(header(), S.notice?h('p',{class:'msg'},S.notice):null,S.error ? h("div",{class:"msg err",role:'alert'},S.error) : h("p",{class:"muted"},"Łączę z Centrum Logistyki Mikołaja…"),S.error?h('button',{class:'btn ghost',onclick:()=>location.reload()},'Odśwież i spróbuj ponownie'):null); return; }
   if (!S.user.isAnonymous&&!S.isAdmin)return put(header(),h('p',{class:'msg err'},'Nie potwierdzono roli tego konta. Otwórz panel organizatora albo wyloguj się przed grą.'),h('a',{href:'#admin',class:'btn'},'Panel organizatora'));
   if (!S.code) return renderJoin();
   if (!S.teamLoaded || !S.team){ put(header(), h("p",{class:"muted"},"Wczytuję drużynę…"),computerMode()?leaveBtn():null); return; }
@@ -702,6 +715,8 @@ function terminalModeCard(){
   return h('section',{class:'card'},h('h2',null,'Na czym grasz?'),
     h('div',{class:'tabs'},h('button',{class:'tab',disabled:S.authChanging||S.ending||!S.user?.isAnonymous,'aria-pressed':String(!computerMode()),onclick:()=>changeTerminalMode('personal')},'Własne urządzenie'),
       h('button',{class:'tab',disabled:S.authChanging||S.ending||!S.user?.isAnonymous,'aria-pressed':String(computerMode()),onclick:()=>changeTerminalMode('computer')},'Wspólny komputer')),
+    h('p',{class:'small',role:'status'},'Wybrany tryb: '+(computerMode()?'Wspólny komputer':'Własne urządzenie')),
+    S.error?h('p',{class:'msg err',role:'alert'},S.error):null,
     h('p',{class:'muted small'},computerMode()?'Nie masz telefonu? Dołącz kodem lub załóż drużynę poniżej. Komputer będzie twoim podstawowym terminalem (1 miejsce). Masz już terminal? Sparuj dodatkowy komputer, bez zajmowania miejsca.'
       :'Telefon, tablet lub własny laptop: dołącz kodem i pseudonimem. Bez kont e-mail i haseł.'),
     computerMode()?h('button',{class:'btn ghost',disabled:!!teamStore.get('ob_pair')||S.config.phase==='ended',onclick:async()=>{try{await startDevicePair();}catch(e){S.notice='Nie udało się rozpocząć parowania. Sprawdź internet i etap wydarzenia.';render();}}},'Sparuj dodatkowy komputer'):null);
@@ -1633,7 +1648,7 @@ let adminMsg = { text:"", kind:"" };
 function renderAdmin(){
   app.className = "wrap";
   const top = h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Panel koła"), h("h1",null,"Operacja Biegun"));
-  if (!S.user){ put(top, h("p",{class:"muted"},"Łączę…")); return; }
+  if (!S.user){ put(top,S.error?h('p',{class:'msg err',role:'alert'},S.error):h("p",{class:"muted"},"Łączę…"),S.error?h('button',{class:'btn ghost',onclick:()=>location.reload()},'Odśwież i spróbuj ponownie'):null); return; }
   if (S.user.isAnonymous){
     const email = h("input",{id:"a-email",type:"email",autocomplete:"username"}), pass = h("input",{id:"a-pass",type:"password",autocomplete:"current-password"});
     const err = h("div",{class:"msg err",hidden:true});
@@ -1655,7 +1670,7 @@ function renderAdmin(){
       h("button",{class:"btn",type:"submit"},"Zaloguj")));
     return;
   }
-  const logout = h("button",{class:"btn sm ghost",onclick:async ()=>{ await signOut(S.auth); }},"Wyloguj");
+  const logout = h("button",{class:"btn sm ghost",onclick:async ()=>{ await signOut(S.auth);S.error='';await signInAnonymously(S.auth); }},"Wyloguj");
   if(S.roleError)return put(top,h('div',{class:'msg err'},'Nie udało się sprawdzić uprawnień na serwerze. Sprawdź połączenie.'),h('button',{class:'btn',onclick:()=>location.reload()},'Ponów sprawdzenie'),logout);
   if (!S.isAdmin){
     put(top, h("div",{class:"msg err"},"To konto nie jest na liście adminów. W konsoli Firebase dodaj w kolekcji „admins” dokument o ID równym temu UID:"),

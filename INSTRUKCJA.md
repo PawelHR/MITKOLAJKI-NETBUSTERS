@@ -99,6 +99,7 @@ Plan klasy: dwa bloki sali po 20 minut (1 min wstępu + dwie stacje po **9 min**
 ### Terminal bez telefonu i dodatkowy komputer
 
 1. Na własnym telefonie/tablecie/laptopie wybierz **Własne urządzenie**. Na stanowisku sali wybierz **Wspólny komputer**. Kont e-mail dla uczestników nie ma.
+   Wyboru dokonaj w jednej karcie terminala. Zmiana trybu zmienia trwałość bieżącego anonimowego konta, bez wylogowania i tworzenia nowego UID. Wybrany przycisk jest złoty i ma opis „Wybrany tryb”. Przy zablokowanym storage pojawi się jawny błąd. Inne karty mogą utracić sesję przy zmianie trwałości — zamknij je i odśwież właściwy terminal, nie czyść danych witryny.
 2. Bez telefonu: załóż drużynę albo dołącz jej 6-znakowym kodem i pseudonimem. Komputer to podstawowy terminal uczestnika, zajmuje jedno z czterech miejsc. Ćwiczenia `/#gra`, `/#skarbiec`, `/#siem` otwieraj osobno; wracaj do terminala, by wpisać flagę/PIN.
 3. Z już działającym terminalem: na komputerze kliknij **Sparuj dodatkowy komputer**. Na urządzeniu członka: **Dodaj komputer** → 8-znakowy kod z komputera → **Sprawdź kod** → **Tak, sparuj ten komputer**. Sprawdzenie nie jest jeszcze zgodą. Nie zatwierdzaj kodów z obcych stanowisk.
 4. Kod jednorazowy, ważny 5 minut. Dostęp na 60 minut od serwerowego utworzenia kodu, bez zajmowania miejsca nawet w pełnej drużynie. Jeden dodatkowy komputer na uczestnika; nowe parowanie unieważnia poprzednie. Komputer nie zatwierdza kolejnych urządzeń. Członek może wybrać **Odłącz dodatkowy komputer**; utrata członkostwa opiekuna również odbiera dostęp.

@@ -2,6 +2,14 @@
 
 ## Wykonane testy
 
+### Poprawka wyboru urządzenia w Chrome — 29.11.2026
+
+- `npm test`: **54/54**, w tym utrzymanie UID bez operacji sieciowych, blokada storage, widoczny błąd Auth, zaznaczenie trybu oraz utrata sesji w trakcie przełączania. Reguły Firestore nie zmieniły się w tej poprawce.
+- Wybór trybu nie wykonuje już `signOut` i `signInAnonymously`: zmienia tylko trwałość istniejącego konta. Nowy UID nadal powstaje po jawnym zakończeniu sesji komputera.
+- Błędy Auth/storage są widoczne przy przyciskach; wybrany tryb jest opisany i zaznaczony kolorem. Utrata sesji między kartami nie uruchamia automatycznego tworzenia kont w pętli ani wiecznego ładowania. Dodano jawne ponowienie przez odświeżenie.
+- Próba lokalnego Chromium: przełączenie Własne urządzenie → Wspólny komputer zachowało UID, ustawiło `aria-pressed=true` i złote tło, bez błędu. Próba z dwiema kartami wykazała zmianę sesji między kartami; nowa obsługa pokazuje komunikat zamiast tworzyć kolejne konta.
+- Nie udało się bezpośrednio odtworzyć zgłoszonego braku działania w Chrome użytkownika na telefonie i komputerze. Testy obejmują wykryte problemy przełączania, blokadę storage i widoczność błędów; końcowe potwierdzenie na tych urządzeniach pozostaje po stronie użytkownika.
+
 ### Aktualizacja terminali i czasu stacji — 29.11.2026
 
 - `npm test`: **49/49**. Nowe przypadki: wybór trwałości Auth, `sessionStorage`, odświeżenie i brak odziedziczenia wskaźników w nowej niezależnej karcie, osobna zgoda na parowanie, zakończenie sesji podstawowej i sparowanej, nowy UID, offline, błąd zapisu, błąd wylogowania i limit oczekiwania na serwer.
