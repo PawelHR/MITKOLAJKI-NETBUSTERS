@@ -824,15 +824,13 @@ function renderHome(){
     h('section',{class:'card'},h('div',{class:'spread'},h('h2',null,'Postęp misji'),h('span',{class:'pill gold'},got+'/4 · '+(PHASES[S.config.phase]||'Oczekiwanie'))),
       h('progress',{max:4,value:got,'aria-label':'Postęp głównej misji',style:'width:100%'}),
       h('p',{class:'small'},S.config.central||'Centrala: odzyskajcie cztery fragmenty. Współpraca ma znaczenie.'),
-      h('p',{class:'muted small'},STATIONS.map(s=>s.nr+': '+(S.config.rooms?.[s.nr-1]||'sala do ustalenia')).join(' · ')),
-      h('p',{class:'muted small'},'Plan tury: 45 min. Każda stacja ok. '+STATION_MINUTES+' min; dwa bloki sal po 20 min, zmiana sal 3 min i zakończenie 2 min.')),
+      h('p',{class:'muted small'},STATIONS.map(s=>s.nr+': '+(S.config.rooms?.[s.nr-1]||'sala do ustalenia')).join(' · '))),
     S.notice ? h("div",{class:"msg good"},S.notice) : null,
     computerMode()?h('div',{class:'msg'},h('p',null,'Wspólny komputer: przed odejściem zakończ sesję. Sam reset gry lub zamknięcie karty nie potwierdza zwolnienia miejsca/odłączenia na serwerze.'),leaveBtn()):null,
     deviceCard(),
     h("section",{class:"card"},
       h("div",{class:"spread"}, h("h2",null,"Wasza drużyna"), h("span",{class:"pill gold"}, pointsOf(t) + " pkt oficjalnych")),
       h('p',{class:'educational'},'Edukacyjne: '+SIDE.filter(s=>sd[s.id]).reduce((n,s)=>n+s.max,0)+' pkt · poza rankingiem'),
-       h("p",{class:"small muted"},"Publiczny ID: ", h("b",{class:"mono"}, t.id), " · " + (schools()[t.school]||"")),
         S.members.length >= TEAM_MAX ? h('p',{class:'small muted'},'Drużyna jest pełna ('+TEAM_MAX+' osoby). Nikt więcej nie dołączy, dopóki ktoś nie opuści drużyny.')
         : t.joinCode ? h('div',{class:'stack',style:'gap:4px'},h('span',{class:'small muted'},'Kod do dołączenia — podaj go kolegom (maks. '+TEAM_MAX+' osoby w drużynie)'),h('div',{class:'codebox',style:'font-size:1.7rem'},t.joinCode)) : null,
         !S.device&&t.createdBy===S.user.uid ? h('button',{class:'btn sm ghost',disabled:S.config.phase==='ended',onclick:async()=>{
