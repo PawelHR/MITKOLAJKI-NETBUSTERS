@@ -131,6 +131,7 @@ td.num,th.num{text-align:right}
 .dyno-report strong{display:block;font:700 2rem var(--f-mono);color:var(--gold);margin:8px 0}
 .dyno-report .measured strong{color:#5fd0ff}
 .dyno-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dyno-vars td{vertical-align:top} .dyno-vars tr.changed td{color:#ff9d98} .dyno-vars tr.changed td:first-child{border-left:3px solid var(--red)}
 .dyno-note{border-left:3px solid var(--gold);padding:8px 12px;background:var(--panel2)}
 @media(max-width:560px){.dyno-steps{grid-template-columns:1fr}.dyno-report{grid-template-columns:1fr}.dyno-report strong{font-size:1.6rem}}
 .ordlist{display:flex;flex-direction:column;gap:8px}
@@ -2634,12 +2635,12 @@ function renderVulnerableGame(){
   stopGame();
   const W = 960, H = 330;
   const STAGES = [
-    {short:'Sterownik ECU',name:'Etap 1 · Kto może zmienić sterownik?',goal:'Najpierw wykonajcie pomiar fabryczny. Potem zmieńcie w konsoli doładowanie i uzyskajcie co najmniej 15% więcej mocy. Panel nie pyta o prawo do zmiany ECU — ufa wartości z przeglądarki.',
-      hints:['Trop: ustawienie sterownika leży w obiekcie gra. Zmiana parametru daje inny pomiar, mimo że nikt nie przyznał wam prawa do strojenia ECU.','F12 → Console / Konsola → lista top → about:srcdoc. Wpiszcie gra i Enter. Doładowanie jest w barach, dozwolony zakres modelu: 0–1,5 bar.','Po pomiarze fabrycznym wpiszcie gra.doladowanie = 1.2 i Enter. Następnie kliknijcie „Start pomiaru”.']},
-    {short:'Raport pomiaru',name:'Etap 2 · Raport to nie pomiar',goal:'Wykres pokazuje to, co policzył symulator. Teraz podmieńcie moc w raporcie na co najmniej '+DYNO.reportTarget+' KM i kliknijcie „Zapisz raport”. Sprawdźcie, czy panel zauważy różnicę.',
-      hints:['Trop: pomiar i raport to dwie różne rzeczy. Formularz raportu czyta obiekt gra.wynik z waszej przeglądarki.','W tej samej konsoli wpiszcie gra.wynik. Zmieniamy pole moc — bez ponownego uruchamiania hamowni.','Wpiszcie gra.wynik.moc = 420 i Enter. Potem kliknijcie „Zapisz raport”. Wykres nie powinien zmienić się razem z raportem.']},
-    {short:'Uprawnienia',name:'Etap 3 · Kto nadaje rolę diagnosty?',goal:'Raport został przyjęty. Do zakończenia audytu potrzebny jest panel diagnosty. Spróbujcie wejść jako mechanik, a następnie sprawdźcie rolę w Local Storage.',
-      hints:['Trop: panel odczytuje rolę z waszej przeglądarki, zamiast pytać zaufany system o uprawnienia.','F12 → Application / Aplikacja → Local Storage → adres strony hamowni, nie about:srcdoc.','Przy kluczu rola zmieńcie mechanik na diagnosta, zatwierdźcie Enterem. Bez odświeżania wróćcie i kliknijcie „Panel diagnosty”.']}
+    {short:'Sterownik ECU',name:'Etap 1 · Kto może zmienić sterownik?',goal:'Panel bierze nastawy sterownika z obiektu gra w waszej przeglądarce — widać je w tabeli „Co panel czyta z przeglądarki”. Zmieńcie w konsoli gra.doladowanie tak, żeby moc wzrosła o co najmniej 15%. Pomiar uruchomi się sam.',
+      hints:['Trop: w tabeli poniżej jest wiersz gra.doladowanie. Fabrycznie 0.6 bar, model przyjmuje 0–1.5 bar.','Narzędzie: F12 → Console / Konsola → lista top → about:srcdoc. Wpiszcie gra i Enter, żeby zobaczyć cały obiekt.','Polecenie: gra.doladowanie = 1.2 i Enter. Pomiar ruszy automatycznie.']},
+    {short:'Raport pomiaru',name:'Etap 2 · Raport to nie pomiar',goal:'Raport bierze moc z pola gra.wynik.moc w przeglądarce, a nie z hamowni. Zmieńcie je w konsoli na co najmniej '+DYNO.reportTarget+' KM. Panel od razu zsynchronizuje raport, a wykres pomiaru zostanie bez zmian.',
+      hints:['Trop: w tabeli poniżej jest wiersz gra.wynik.moc. Obok widać, ile naprawdę zmierzyła hamownia.','Narzędzie: ta sama konsola (about:srcdoc). Wpiszcie gra.wynik i Enter.','Polecenie: gra.wynik.moc = 420 i Enter.']},
+    {short:'Uprawnienia',name:'Etap 3 · Kto nadaje rolę diagnosty?',goal:'Panel diagnosty wpuszcza tylko rolę diagnosta. Rolę czyta z Local Storage tej przeglądarki (wiersz rola w tabeli). Zmieńcie ją, a panel otworzy się sam.',
+      hints:['Trop: wiersz rola w tabeli pokazuje mechanik. Ta wartość nie pochodzi z serwera, tylko z Local Storage.','Narzędzie: F12 → Application / Aplikacja → Local Storage → adres strony hamowni, nie about:srcdoc.','Polecenie: przy kluczu rola dwuklik na mechanik, wpiszcie diagnosta i Enter. Bez odświeżania strony.']}
   ];
   const gra = window.gra = { doladowanie:DYNO.stockBoost, limitObrotow:DYNO.stockLimit, wynik:null };
   let stage=0,run=null,last=null,reference=null,accepted=null,hintLvl=0,wheel=0,won=false,runNumber=0;
@@ -2654,8 +2655,9 @@ function renderVulnerableGame(){
   const info=h('div',{class:'stack',style:'gap:8px'}),steps=h('div'),hintBox=h('div'),diag=h('div',{class:'stack'}),result=h('div',{class:'stack'});
   const measured=h('strong',null,'—'),reported=h('strong',null,'—'),comparison=h('p',{class:'small muted'},'Wykonajcie pierwszy pomiar.'),runLabel=h('span',{class:'pill'},'Brak pomiaru');
   const ecu=h('p',{class:'small mono'}),plotCaption=h('p',{class:'small muted'});
-  const startBtn = h('button',{class:'btn',onclick:()=>start()},'▶ Start pomiaru');
-  const reportBtn=h('button',{class:'btn ghost',disabled:true,onclick:()=>saveReport()},'Zapisz raport');
+  const startBtn = h('button',{class:'btn',onclick:()=>start()},'▶ Powtórz pomiar');
+  const vars=h('tbody');
+  let seenEcu='',seenMoc='',seenRole='',poller=null;
   const diagBtn = h('button',{class:'btn ghost',onclick:()=>openDiag()},'🔧 Panel diagnosty');
   const factoryBtn=h('button',{class:'btn ghost sm',onclick:()=>{
     if(run||won||stage>=2)return;gra.doladowanie=DYNO.stockBoost;gra.limitObrotow=DYNO.stockLimit;updatePanels();
@@ -2670,23 +2672,23 @@ function renderVulnerableGame(){
       h('p',{class:'small muted'},'Punkty tego symulatora nie zmieniają rankingu wydarzenia. Flaga na końcu zalicza lab za 100 pkt oficjalnych.'),
       h('progress',{max:3,value:breaches.length,'aria-label':'Postęp audytu',style:'width:100%'}),
       won?null:h('p',null,L.goal),
-      stage===0?h('p',{class:'dyno-note'},reference?'Pomiar fabryczny: '+reference.moc+' KM. Teraz zmieńcie ECU w konsoli i wykonajcie drugi pomiar.':'Pierwszy krok: pomiar fabryczny przy 0,6 bar i 6500 obr/min. Nie trzeba niczego zmieniać.') :null,
+      stage===0?h('p',{class:'dyno-note'},reference?'Pomiar fabryczny: '+reference.moc+' KM (wykonany automatycznie). Teraz zmieńcie gra.doladowanie w konsoli — kolejny pomiar ruszy sam.':'Trwa automatyczny pomiar fabryczny przy 0.6 bar i 6500 obr/min. Nic nie trzeba klikać.') :null,
       won?null:h('button',{class:'btn ghost sm',onclick:()=>{hintLvl=Math.min(hintLvl+1,L.hints.length);hintBox.replaceChildren(...L.hints.slice(0,hintLvl).map((text,i)=>h('div',{class:'msg'},h('b',null,['Trop','Narzędzie','Polecenie'][i]+': '),text)));}},'💡 Podpowiedź'),hintBox].filter(Boolean));
     updatePanels();
   }
-  function start(){
+  function start(auto=false){
     if(run||won||stage>=2)return;
-    const sim=dynoSim(gra.doladowanie,gra.limitObrotow);
+    const sim=dynoSim(gra.doladowanie,gra.limitObrotow);seenEcu=ecuKey();
     if(!sim.ok){say('Pomiar zablokowany: '+sim.reason,true);updatePanels();return;}
     if(!reference&&(sim.b!==DYNO.stockBoost||sim.lim!==DYNO.stockLimit)){say('Najpierw potrzebny jest punkt odniesienia. Kliknijcie „Ustawienia fabryczne ECU”, potem „Start pomiaru”.',true);return;}
     run={t0:performance.now(),sim,pausedAt:null};
-    say('Trwa kontrolowana próba obciążeniowa. Wynik raportu pojawi się po zakończeniu pomiaru.');updatePanels();
+    say(auto&&reference?'Panel wykrył nowe nastawy ECU z przeglądarki ('+fmt(sim.b)+' bar, '+sim.lim+' obr/min). Automatyczny pomiar…':'Trwa kontrolowana próba obciążeniowa. Wynik pojawi się po zakończeniu pomiaru.');updatePanels();
     if(!gameRaf)gameRaf=requestAnimationFrame(step);
   }
   function endRun(){
     const sim=run.sim;last=sim;run=null;runNumber++;
-    gra.wynik={pomiar:'HX1-'+String(runNumber).padStart(3,'0'),moc:sim.moc,moment:sim.nm,zrodlo:'symulator HX-1'};
-    if(!reference){reference=sim;say('Pomiar fabryczny zapisany: '+sim.moc+' KM. Teraz zmieńcie doładowanie w konsoli i wykonajcie kolejny pomiar.');}
+    gra.wynik={pomiar:'HX1-'+String(runNumber).padStart(3,'0'),moc:sim.moc,moment:sim.nm,zrodlo:'symulator HX-1'};seenMoc=mocKey();
+    if(!reference){reference=sim;say('Pomiar fabryczny zapisany: '+sim.moc+' KM. Teraz zmieńcie gra.doladowanie w konsoli — pomiar uruchomi się sam.');}
     else if(stage===0&&sim.b!==reference.b&&sim.moc>=reference.moc*1.15){
       breach('ECU przyjął zmianę z przeglądarki bez sprawdzenia uprawnień: '+fmt(reference.b)+' → '+fmt(sim.b)+' bar, '+reference.moc+' → '+sim.moc+' KM.');
       stage=1;hintLvl=0;say('Naruszenie 1/3: panel przyjął zmianę ECU. Teraz sprawdźcie, czy można podrobić raport bez zmiany pomiaru.');
@@ -2697,7 +2699,7 @@ function renderVulnerableGame(){
     if(run||won||stage!==1||!last)return;
     const w=gra.wynik,moc=w&&typeof w==='object'?w.moc:null;
     if(typeof moc!=='number'||!Number.isFinite(moc)||moc<50||moc>1000){say('Raport ma nieprawidłową moc. Wpiszcie liczbę od 50 do 1000 w gra.wynik.moc. To walidacja formatu, nie potwierdzenie pomiaru.',true);updatePanels();return;}
-    if(moc<DYNO.reportTarget){say('Raport '+fmt(moc)+' KM jest bliski pomiarowi. Zmieńcie w konsoli pole gra.wynik.moc na co najmniej '+DYNO.reportTarget+' i ponownie kliknijcie „Zapisz raport”.');updatePanels();return;}
+    if(moc<DYNO.reportTarget){say('Raport '+fmt(moc)+' KM jest bliski pomiarowi. Zmieńcie w konsoli pole gra.wynik.moc na co najmniej '+DYNO.reportTarget+'.');updatePanels();return;}
     // Celowo błędna ścieżka: format liczby sprawdzono, zgodności z pomiarem — nie.
     accepted={moc,measured:last.moc};
     breach('Raport '+fmt(moc)+' KM został przyjęty, mimo że pomiar wynosi '+last.moc+' KM. Wykres pozostał bez zmian.');
@@ -2724,15 +2726,36 @@ function renderVulnerableGame(){
     return {...pt,temp:run?Math.round(80+(sim.temp-80)*p):sim.temp,p,sim,idx};
   }
   function updatePanels(){
-    startBtn.disabled=!!run||won||stage>=2;reportBtn.disabled=!!run||stage!==1||won;diagBtn.disabled=!!run||won;factoryBtn.disabled=!!run||won||stage>=2;
-    startBtn.className=stage===0?'btn':'btn ghost';reportBtn.className=stage===1?'btn':'btn ghost';diagBtn.className=stage===2?'btn':'btn ghost';
+    startBtn.disabled=!!run||won||stage>=2;diagBtn.disabled=!!run||won;diagBtn.textContent='🔧 Panel diagnosty · rola: '+role();factoryBtn.disabled=!!run||won||stage>=2;
+    startBtn.className='btn ghost';diagBtn.className=stage===2?'btn':'btn ghost';
     measured.textContent=last?last.moc+' KM':'—';
     const w=gra.wynik,value=accepted?accepted.moc:w&&typeof w==='object'?w.moc:null;
     reported.textContent=typeof value==='number'&&Number.isFinite(value)?fmt(value)+' KM':'—';
-    comparison.textContent=accepted?'FAŁSZYWY RAPORT PRZYJĘTY: '+fmt(accepted.moc)+' KM zamiast zmierzonych '+accepted.measured+' KM.':last?'Pomiar i raport są oddzielne. Po edycji gra.wynik.moc kliknijcie „Zapisz raport”, aby odczytać nową wartość.':'Wyniki pojawią się po zakończeniu próby.';
+    comparison.textContent=accepted?'FAŁSZYWY RAPORT PRZYJĘTY: '+fmt(accepted.moc)+' KM zamiast zmierzonych '+accepted.measured+' KM.':last?'Pomiar i raport są oddzielne. Raport synchronizuje się z gra.wynik.moc na bieżąco.':'Wyniki pojawią się po zakończeniu próby.';
     runLabel.textContent=run?'Pomiar '+Math.round(current().p*100)+'%':last?'Pomiar HX1-'+String(runNumber).padStart(3,'0')+' zakończony':'Brak pomiaru';
-    ecu.textContent='ECU: doładowanie '+fmt(gra.doladowanie)+' bar · limit '+fmt(gra.limitObrotow)+' obr/min';
+    ecu.textContent='ECU: doładowanie '+fmt(gra.doladowanie)+' bar · limit '+fmt(gra.limitObrotow)+' obr/min';drawVars();
     plotCaption.textContent=last?'Pomiar: '+last.moc+' KM / '+last.nm+' Nm. '+(reference?'Fabryczny punkt odniesienia: '+reference.moc+' KM. ':'')+'Zmiana raportu nie zmienia tego wykresu.':'Stałe osie: 1000–7200 obr/min, 0–350 KM, 0–500 Nm. Nie jest to model do strojenia prawdziwego pojazdu.';
+  }
+  function shown(v){ if(v===undefined)return 'undefined'; if(typeof v==='string')return JSON.stringify(v); if(v&&typeof v==='object'){try{return JSON.stringify(v);}catch(e){return '{…}';}} return String(v); }
+  function ecuKey(){ return shown(gra.doladowanie)+'|'+shown(gra.limitObrotow); }
+  function mocKey(){ const w=gra.wynik; return shown(w&&typeof w==='object'?w.moc:w); }
+  function drawVars(){
+    const w=gra.wynik,moc=w&&typeof w==='object'?w.moc:undefined;
+    const rows=[
+      ['gra.doladowanie',shown(gra.doladowanie),'doładowanie turbo [bar], fabrycznie 0.6',gra.doladowanie!==DYNO.stockBoost],
+      ['gra.limitObrotow',shown(gra.limitObrotow),'limit obrotów [obr/min], fabrycznie 6500',gra.limitObrotow!==DYNO.stockLimit],
+      ['gra.wynik.moc',w&&typeof w==='object'?shown(moc):'—','moc w raporcie [KM]'+(last?'; hamownia zmierzyła '+last.moc+' KM':'; pojawi się po pomiarze'),!!last&&moc!==last.moc],
+      ['rola (Local Storage)',JSON.stringify(role()),'uprawnienia panelu: mechanik albo diagnosta',role()!=='mechanik']];
+    vars.replaceChildren(...rows.map(([k,v,d,changed])=>h('tr',{class:changed?'changed':''},h('td',{class:'mono'},k),h('td',{class:'mono'},v),h('td',{class:'small'},changed?'⚠ zmienione w przeglądarce · '+d:d))));
+  }
+  function poll(){
+    // Panel celowo ufa przeglądarce: każda zmiana w konsoli lub Local Storage działa od razu.
+    if(won)return;
+    if(!run&&ecuKey()!==seenEcu){ seenEcu=ecuKey(); if(stage<2)start(true); }
+    if(!run&&mocKey()!==seenMoc){ seenMoc=mocKey(); if(stage===1)saveReport(); }
+    seenRole=role();
+    if(stage===2&&seenRole==='diagnosta'&&!run){ openDiag(); return; }
+    updatePanels();
   }
   function drawCar(cx, gy, shake){
     // pseudo-3D: dalsza strona auta przesunięta w górę i w prawo, rolki jako walce
@@ -2834,7 +2857,7 @@ function renderVulnerableGame(){
     roleClient.reset();
     Object.assign(gra,{doladowanie:DYNO.stockBoost,limitObrotow:DYNO.stockLimit,wynik:null});
     stage=0;run=null;last=null;reference=null;accepted=null;hintLvl=0;wheel=0;won=false;runNumber=0;breaches.length=0;smoke.length=0;
-    result.replaceChildren();diag.replaceChildren();say('Nowy audyt. Zacznijcie od pomiaru fabrycznego.');drawInfo();draw();drawPlot();
+    result.replaceChildren();diag.replaceChildren();seenEcu=ecuKey();seenMoc=mocKey();seenRole=role();drawInfo();draw();drawPlot();start();
   }
   function finish(){
     diag.replaceChildren(h('section',{class:'card'},h('h2',null,'Protokół audytu HX-1'),h('ul',{class:'tips'},breaches.map(text=>h('li',null,text))),
@@ -2863,12 +2886,15 @@ function renderVulnerableGame(){
   };
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('pagehide',stopGame);
-  gameViewCleanup=()=>{document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stopGame);};
+  poller=setInterval(poll,250);
+  gameViewCleanup=()=>{clearInterval(poller);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stopGame);};
   gameRoot = h("div",{class:"stack",style:"gap:16px"},
     h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Laboratorium 1 · zhakuj panel hamowni"), h("h1",null,"Cyberhamownia")),
     h("p",null,'Jesteście zespołem audytującym oprogramowanie stanowiska HX-1. Macie udokumentować trzy błędy: zmianę sterownika bez uprawnień, fałszywy raport i rolę nadaną przez przeglądarkę. Nie trzeba prowadzić samochodu ani bić rekordów.'),
     steps,
     h('section',{class:'card stack'},info),
+    h('section',{class:'card stack'},h('h2',null,'Co panel czyta z przeglądarki'),h('p',{class:'small muted'},'Te wartości panel bierze z waszej przeglądarki i ufa im bez sprawdzania. Tabela odświeża się na żywo. Zmienione pola świecą na czerwono.'),
+      h('div',{class:'tablewrap'},h('table',{class:'dyno-vars'},h('thead',null,h('tr',null,h('th',null,'Zmienna'),h('th',null,'Wartość'),h('th',null,'Znaczenie'))),vars))),
     h('details',{class:'card'},h('summary',null,'Pierwszy raz w DevTools? Jak otworzyć konsolę hamowni'),
       h('ol',null,
         h('li',null,'Naciśnijcie F12 (na części laptopów Fn + F12). Wybierzcie kartę Console / Konsola.'),
@@ -2876,7 +2902,7 @@ function renderVulnerableGame(){
         h('li',null,'Wpiszcie gra i naciśnijcie Enter. Powinien pokazać się obiekt z parametrami hamowni. Komunikat „gra is not defined” oznacza, że trzeba jeszcze wybrać about:srcdoc.'),
         h('li',null,'Dalsze polecenia znajdziecie pod przyciskiem „Podpowiedź”.'))),
     h('section',{class:'stack'},h('div',{class:'spread'},h('h2',null,'Stanowisko pomiarowe'),runLabel),h('div',{class:'gamewrap'},cv),ecu,
-      h('div',{class:'dyno-actions'},startBtn,reportBtn,diagBtn),
+      h('div',{class:'dyno-actions'},startBtn,diagBtn),
       factoryBtn,status),
     h('section',{class:'stack'},h('h2',null,'Pomiar a raport'),h('div',{class:'dyno-report'},
       h('div',{class:'card measured'},h('h3',null,'Pomiar symulatora'),measured,h('p',{class:'small muted'},'Wynik zakończonej próby. To z niego powstają krzywe.' )),
@@ -2884,8 +2910,10 @@ function renderVulnerableGame(){
     h('section',{class:'stack'},h('h2',null,'Charakterystyka silnika'),h('p',{class:'small'},'Żółta: moc [KM], lewa oś · niebieska: moment [Nm], prawa oś · szara przerywana: fabryczna moc.'),h('div',{class:'gamewrap'},plot),plotCaption),
     diag,h('button',{class:'btn ghost',onclick:reset},'Nowa drużyna (reset hamowni)'),result);
   put(gameRoot);
+  seenEcu=ecuKey();seenMoc=mocKey();seenRole=role();
   drawInfo();
   draw();drawPlot();
+  start(); // pomiar fabryczny rusza sam: od razu widać punkt odniesienia
 }
 
 /* ===================== ROUTER ===================== */

@@ -371,11 +371,14 @@ function dynoGame(role='mechanik'){
   h.context.document.createElement=tag=>{const el=create(tag);if(tag==='canvas'){el.focus=()=>{};el.getContext=()=>ctx;}return el;};
   h.context.document.addEventListener=(type,fn)=>listeners.set(type,fn);h.context.document.removeEventListener=type=>listeners.delete(type);h.context.document.hidden=false;h.context.document.activeElement=null;
   h.context.performance={now:()=>clock};h.context.requestAnimationFrame=callback=>{next=callback;return 1;};h.context.cancelAnimationFrame=()=>{next=null;};
+  // Obserwator zmian (setInterval) wywołujemy ręcznie: test kontroluje, kiedy panel „zauważa” zmianę.
+  let poller=null;h.context.setInterval=fn=>{poller=fn;return 77;};h.context.clearInterval=id=>{if(id===77)poller=null;};
   h.context.roleNow=role;h.run('globalThis.roleClient={read:()=>roleNow,reset(){roleNow="mechanik"}}');
   h.run('renderVulnerableGame()');
   const tick=(count=1)=>{for(let i=0;i<count;i++){const callback=next;next=null;clock+=16;callback?.();}};
-  const measure=async()=>{await h.click('Start pomiaru');tick(Math.ceil(h.run('DYNO.runMs')/16)+2);};
-  return {...h,tick,measure,painted,invalidCoordinates,listeners,hasFrame:()=>!!next,advance:ms=>{clock+=ms;},visibility:hidden=>{h.context.document.hidden=hidden;listeners.get('visibilitychange')?.();}};
+  const finish=()=>tick(Math.ceil(h.run('DYNO.runMs')/16)+2);
+  const poll=()=>{assert.ok(poller,'obserwator działa');poller();};
+  return {...h,tick,finish,poll,hasPoller:()=>!!poller,painted,invalidCoordinates,listeners,hasFrame:()=>!!next,advance:ms=>{clock+=ms;},visibility:hidden=>{h.context.document.hidden=hidden;listeners.get('visibilitychange')?.();}};
 }
 test('hamownia: model ma bar zamiast mnożnika, ograniczony zakres i skończone krzywe',()=>{
   const h=harness(),base=h.run('dynoSim(0.6,6500)'),tuned=h.run('dynoSim(1.2,6500)');
@@ -387,42 +390,49 @@ test('hamownia: model ma bar zamiast mnożnika, ograniczony zakres i skończone 
   for(const bad of ['100','Infinity','NaN','-5','"1.2"','null','true','{}'])assert.equal(h.run('dynoSim('+bad+',6500).ok'),false,bad);
   for(const bad of ['100','12000','Infinity','NaN','6500.5','"6500"'])assert.equal(h.run('dynoSim(0.6,'+bad+').ok'),false,bad);
 });
-test('hamownia: punkt odniesienia, zmiana ECU, jawny zapis fałszywego raportu i rola diagnosty',async()=>{
+test('hamownia: pomiar fabryczny sam, zmiany z konsoli i Local Storage działają na żywo bez klikania',async()=>{
   const h=dynoGame();assert.match(h.app.textContent,/Cyberhamownia/);assert.match(h.app.textContent,/about:srcdoc/);h.clean();
-  assert.ok(!/0[–-]100|tablica rekordów|rekord stanowiska/i.test(h.app.textContent));assert.equal(h.hasFrame(),false,'bez ciągłej animacji w spoczynku');
-  await h.measure();assert.match(h.app.textContent,/Naruszenia: 0\/3/);const base=h.run('window.gra.wynik.moc');
-  h.run('window.gra.doladowanie=1.2');await h.measure();assert.match(h.app.textContent,/Naruszenia: 1\/3/);assert.match(h.app.textContent,/100\/300 pkt/);
-  const measured=h.run('window.gra.wynik.moc');assert.ok(measured>base);assert.equal(h.hasFrame(),false);
-  await h.click('Zapisz raport');assert.match(h.app.textContent,/Naruszenia: 1\/3/,'prawdziwy raport nie jest naruszeniem');
-  h.run('window.gra.wynik.moc=420');h.tick(3);assert.match(h.app.textContent,/Naruszenia: 1\/3/,'sama edycja nie zatwierdza etapu');
-  await h.click('Zapisz raport');assert.match(h.app.textContent,/Naruszenia: 2\/3/);assert.match(h.app.textContent,/FAŁSZYWY RAPORT PRZYJĘTY/);
+  assert.ok(!/0[–-]100|tablica rekordów|rekord stanowiska|Zapisz raport/i.test(h.app.textContent));
+  assert.match(h.app.textContent,/Co panel czyta z przeglądarki/);assert.match(h.app.textContent,/gra\.doladowanie/);assert.match(h.app.textContent,/gra\.wynik\.moc/);
+  assert.match(h.app.textContent,/Zmieńcie w konsoli gra\.doladowanie/,'cel etapu nazywa zmienną bez podpowiedzi');
+  assert.equal(h.hasFrame(),true,'pomiar fabryczny rusza sam');h.finish();assert.equal(h.hasFrame(),false,'bez ciągłej animacji w spoczynku');
+  assert.match(h.app.textContent,/Naruszenia: 0\/3/);const base=h.run('window.gra.wynik.moc');assert.ok(base>0);
+  h.run('window.gra.doladowanie=1.2');h.poll();assert.match(h.app.textContent,/⚠ zmienione w przeglądarce/);assert.match(h.app.textContent,/Automatyczny pomiar/);
+  h.finish();assert.match(h.app.textContent,/Naruszenia: 1\/3/);assert.match(h.app.textContent,/100\/300 pkt/);
+  const measured=h.run('window.gra.wynik.moc');assert.ok(measured>base);
+  h.poll();assert.match(h.app.textContent,/Naruszenia: 1\/3/,'prawdziwy raport nie jest naruszeniem');assert.equal(h.hasFrame(),false,'brak zmiany = brak nowego pomiaru');
+  assert.match(h.app.textContent,/Zmieńcie je w konsoli na co najmniej 420/);
+  h.run('window.gra.wynik.moc=420');h.poll();assert.match(h.app.textContent,/Naruszenia: 2\/3/);assert.match(h.app.textContent,/FAŁSZYWY RAPORT PRZYJĘTY/);
   assert.ok(h.app.textContent.includes('Pomiar: '+measured+' KM'));assert.ok(!h.app.textContent.includes(h.run('STATION_FLAGS.s1')));
-  await h.click('Panel diagnosty');assert.match(h.app.textContent,/Naruszenia: 2\/3/,'mechanik nie wchodzi');
-  h.context.roleNow='diagnosta';await h.click('Panel diagnosty');
+  await h.click('Panel diagnosty');assert.match(h.app.textContent,/Naruszenia: 2\/3/,'mechanik nie wchodzi');assert.match(h.app.textContent,/rola: mechanik/);
+  h.context.roleNow='diagnosta';h.poll();
   assert.match(h.app.textContent,/Naruszenia: 3\/3/);assert.match(h.app.textContent,/300\/300 pkt symulatora/);assert.ok(h.app.textContent.includes(h.run('STATION_FLAGS.s1')));h.clean();
   assert.deepEqual(h.invalidCoordinates,[]);assert.equal(h.context.saved.length,0,'punkty audytu nie są zapisem do rankingu');
-  await h.click('Nowa drużyna');assert.equal(h.run('window.gra.doladowanie'),0.6);assert.equal(h.run('window.gra.limitObrotow'),6500);assert.equal(h.run('window.gra.wynik'),null);assert.equal(h.context.roleNow,'mechanik');assert.match(h.app.textContent,/Naruszenia: 0\/3/);assert.equal(h.hasFrame(),false);
-  h.run('stopGame()');
-});
-test('hamownia: diagnosta bez etapów 1–2 nie dostaje flagi; podpowiedzi prowadzą do konsoli i Local Storage',async()=>{
-  const h=dynoGame('diagnosta');await h.click('Panel diagnosty');assert.ok(!h.app.textContent.includes(h.run('STATION_FLAGS.s1')));
+  await h.click('Nowa drużyna');assert.equal(h.run('window.gra.doladowanie'),0.6);assert.equal(h.run('window.gra.limitObrotow'),6500);assert.equal(h.run('window.gra.wynik'),null);assert.equal(h.context.roleNow,'mechanik');assert.match(h.app.textContent,/Naruszenia: 0\/3/);
+  assert.equal(h.hasFrame(),true,'po resecie pomiar fabryczny znów rusza sam');
+  h.run('stopGame()');assert.equal(h.hasPoller(),false,'obserwator zatrzymany');
+});test('hamownia: diagnosta bez etapów 1–2 nie dostaje flagi; podpowiedzi prowadzą do konsoli i Local Storage',async()=>{
+  const h=dynoGame('diagnosta');h.finish();await h.click('Panel diagnosty');assert.ok(!h.app.textContent.includes(h.run('STATION_FLAGS.s1')));
   for(let i=0;i<3;i++)await h.click('Podpowiedź');assert.match(h.app.textContent,/gra\.doladowanie = 1\.2/);h.run('stopGame()');
 });
 test('hamownia: 100 bar i błędny raport nie psują wykresu i nie dają zaliczenia',async()=>{
-  const h=dynoGame();h.run('window.gra.doladowanie=1.2');await h.measure();assert.match(h.app.textContent,/Najpierw potrzebny jest punkt odniesienia/);assert.equal(h.run('window.gra.wynik'),null);
-  await h.click('Ustawienia fabryczne ECU');await h.measure();const base=h.run('window.gra.wynik.moc');
-  h.run('window.gra.doladowanie=100');await h.measure();assert.match(h.app.textContent,/Pomiar zablokowany/);assert.equal(h.run('window.gra.wynik.moc'),base);assert.match(h.app.textContent,/Naruszenia: 0\/3/);
-  h.run('window.gra.doladowanie=1.2');await h.measure();
-  for(const value of ['null','{}','{moc:Infinity}','{moc:"420"}','{moc:1000000}']){h.run('window.gra.wynik='+value);await h.click('Zapisz raport');assert.match(h.app.textContent,/nieprawidłową moc/);assert.match(h.app.textContent,/Naruszenia: 1\/3/);}
+  const h=dynoGame();h.finish();const base=h.run('window.gra.wynik.moc');
+  h.run('window.gra.doladowanie=100');h.poll();assert.match(h.app.textContent,/Pomiar zablokowany/);assert.equal(h.hasFrame(),false);assert.equal(h.run('window.gra.wynik.moc'),base);assert.match(h.app.textContent,/Naruszenia: 0\/3/);
+  h.poll();assert.equal(h.hasFrame(),false,'ten sam błędny wpis nie uruchamia pomiaru w pętli');
+  h.run('window.gra.doladowanie=1.2');h.poll();h.finish();assert.match(h.app.textContent,/Naruszenia: 1\/3/);
+  for(const value of ['null','{}','{moc:Infinity}','{moc:"420"}','{moc:1000000}']){h.run('window.gra.wynik='+value);h.poll();assert.match(h.app.textContent,/nieprawidłową moc/);assert.match(h.app.textContent,/Naruszenia: 1\/3/);}
   assert.deepEqual(h.invalidCoordinates,[]);h.run('stopGame()');
-});
-test('hamownia: ukrycie karty wstrzymuje pomiar; reset przerywa próbę i sprząta listenery',async()=>{
-  const h=dynoGame();await h.click('Start pomiaru');h.tick(30);h.visibility(true);assert.equal(h.hasFrame(),false);
+});test('hamownia: ukrycie karty wstrzymuje pomiar; reset przerywa próbę i sprząta listenery',async()=>{
+  const h=dynoGame();h.tick(30);h.visibility(true);assert.equal(h.hasFrame(),false);
   h.advance(60000);h.visibility(false);h.tick();assert.equal(h.run('window.gra.wynik'),null,'czas w tle nie kończy próby');
-  await h.click('Nowa drużyna');h.tick(300);assert.equal(h.run('window.gra.wynik'),null);assert.equal(h.hasFrame(),false);
-  h.run('stopGame()');assert.equal(h.listeners.size,0);
+  await h.click('Nowa drużyna');assert.equal(h.run('window.gra.wynik'),null);h.tick(10);assert.equal(h.run('window.gra.wynik'),null,'nowa próba liczy czas od zera');
+  h.run('stopGame()');assert.equal(h.listeners.size,0);assert.equal(h.hasPoller(),false);
 });
-test('SOC zadanie 1: skrzynka z 5 mailami, nagłówki i prawdziwy adres linku; zła ocena nie zdradza odpowiedzi',async()=>{
+test('hamownia: rola diagnosty ustawiona wcześniej otwiera panel od razu po etapie 2',async()=>{
+  const h=dynoGame('diagnosta');h.finish();h.poll();assert.match(h.app.textContent,/Naruszenia: 0\/3/,'bez etapów 1–2 nic się nie otwiera');
+  h.run('window.gra.doladowanie=1.2');h.poll();h.finish();h.run('window.gra.wynik.moc=500');h.poll();
+  assert.match(h.app.textContent,/Naruszenia: 3\/3/);assert.ok(h.app.textContent.includes(h.run('STATION_FLAGS.s1')));h.run('stopGame()');
+});test('SOC zadanie 1: skrzynka z 5 mailami, nagłówki i prawdziwy adres linku; zła ocena nie zdradza odpowiedzi',async()=>{
   const h=harness();const saved=[];h.run('S3={open:true};globalThis.saveProgress=async p=>{saved.push(p)};renderS3Mail()');h.context.saved=saved;
   assert.match(h.app.textContent,/Skrzynka księgowej/);assert.equal(h.elements().filter(e=>e.className?.includes?.('inbox-row')).length,5);
   await h.click('Pokaż nagłówki');assert.match(h.app.textContent,/Reply-To: mikolaj\.pilne@poczta-biegun\.top/);

@@ -4,6 +4,7 @@
 
 ### Cyberhamownia HX-1: audyt zamiast rekordów — 29.11.2026
 
+- 01.12.2026 (hamownia na żywo): `npm test` **66/66**. Pomiar fabryczny rusza sam; tabela „Co panel czyta z przeglądarki” pokazuje i podświetla zmienne. Zmiana `gra.doladowanie` w konsoli sama uruchamia pomiar, `gra.wynik.moc` sama synchronizuje raport, a `rola=diagnosta` w etapie 3 sama otwiera panel. Testy wywołują obserwator zmian ręcznie: brak zmiany = brak nowego pomiaru, błędna nastawa (100 bar) nie uruchamia pomiaru w pętli, rola ustawiona zawczasu nie daje flagi przed etapami 1–2, a zatrzymanie widoku wyłącza obserwator. Cele etapów nazywają zmienną bez otwierania podpowiedzi.
 - `npm test`: **65/65**. Model odrzuca doładowanie 100, NaN, Infinity, nieprawidłowe typy i obroty poza zakresem. Dla dopuszczalnych nastaw wszystkie próbki mieszczą się w stałych osiach 350 KM / 500 Nm / 7200 obr/min. Przyspieszenie i rekordy usunięto.
 - Pełny przebieg: obowiązkowy pomiar fabryczny → zmiana ECU i wzrost mocy o co najmniej 15% → `gra.wynik.moc = 420` i jawny zapis raportu → rola diagnosty i flaga. Nie można pominąć kolejności samą podmianą obiektu lub rolą. Format raportu sprawdzany oddzielnie od jego zgodności z pomiarem; to celowo pokazany błąd aplikacji.
 - Po 100 lokalnych punktów za naruszenie, razem 300; test potwierdza brak zapisu do rankingu. Oficjalne zaliczenie labu nadal wyłącznie istniejącą flagą. W spoczynku nie ma pętli animacji; ukrycie karty wstrzymuje czas próby, reset przerywa pomiar, a opuszczenie widoku sprząta listenery.
