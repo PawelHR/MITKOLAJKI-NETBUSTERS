@@ -132,6 +132,9 @@ td.num,th.num{text-align:right}
 .dyno-report .measured strong{color:#5fd0ff}
 .dyno-actions{display:flex;gap:8px;flex-wrap:wrap}
 .dyno-vars td{vertical-align:top} .dyno-vars tr.changed td{color:#ff9d98} .dyno-vars tr.changed td:first-child{border-left:3px solid var(--red)}
+.screen-join{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+.screen-join img{background:#fff;border-radius:8px;padding:6px;display:block}
+.screen-url{font-size:1.5rem;font-weight:700;color:var(--gold)}
 .dyno-note{border-left:3px solid var(--gold);padding:8px 12px;background:var(--panel2)}
 @media(max-width:560px){.dyno-steps{grid-template-columns:1fr}.dyno-report{grid-template-columns:1fr}.dyno-report strong{font-size:1.6rem}}
 .ordlist{display:flex;flex-direction:column;gap:8px}
@@ -259,10 +262,10 @@ const STATIONS = [
     intro:'Rozpocznijcie śledztwo, zbadajcie skrzynkę księgowej, portal i logi. W czwartym zadaniu przeszukajcie North Pole SIEM na komputerze stacji i wpiszcie PIN zgłoszonego incydentu. Potem osobno ułóżcie reakcję. Dopiero wtedy dostaniecie flagę labu.',
     story:"Mail przyszedł z podrobionym adresem do odpowiedzi, portal pokazywał cudze listy po zmianie numeru w adresie, a w logach widać, że Grinch zgadywał hasło admina przez 7 minut. Trzeci fragment klucza odzyskany.",
     tips:["Zanim klikniecie, sprawdźcie, kto naprawdę pisze i dokąd prowadzi link.","„Pilne!” i „do 17:00” to presja, która ma wyłączyć myślenie. Prośbę o pieniądze potwierdzajcie telefonicznie.","Jeśli po zmianie numeru w adresie widać cudze dane, to błąd strony. Zgłoście go, nie wykorzystujcie.","Setki nieudanych logowań z jednego adresu to atak. Dlatego konta blokują się po kilku próbach, a hasło admina musi być długie."] },
-  { id:"s4", nr:4, name:"Biuro Grincha", topic:"Kopiowanie kart NFC i Flipper Zero", frag:"RENIFER",
-    intro:'Skopiujcie kartę elfa i otwórzcie nią drzwi. Prowadzący pomoże: Flipper Zero → NFC → Read → Save → Emulate. Przyłóżcie Flippera z kopią do czytnika. Po „DOSTĘP PRZYZNANY” czytnik pokaże flagę do wpisania tutaj. Używamy tylko karty koła, nigdy prywatnych kart.',
-    story:"Kopia karty elfa otworzyła drzwi, bo czytnik sprawdzał tylko jej numer. Ostatni fragment klucza jest wasz.",
-    tips:["Karty, które czytnik rozpoznaje tylko po numerze UID, da się skopiować w kilka sekund.","Bezpieczne karty potwierdzają tożsamość kryptograficznie, a czytnik musi to sprawdzać."] },
+  { id:"s4", nr:4, name:"Biuro Grincha", topic:"Kopiowanie kart RFID i Flipper Zero", frag:"RENIFER", spokenFlag:true,
+    intro:'Skopiujcie kartę RFID elfa. Prowadzący pomoże: Flipper Zero → 125 kHz RFID → Read → Save → Emulate. Pokażcie prowadzącemu działającą kopię. Gdy ją sprawdzi, poda wam flagę słownie — wpiszcie ją tutaj. Używamy tylko karty koła, nigdy prywatnych kart.',
+    story:"Kopia karty RFID elfa zadziałała, bo czytnik sprawdzał tylko jej numer. Ostatni fragment klucza jest wasz.",
+    tips:["Karty RFID 125 kHz wysyłają stały numer bez szyfrowania i da się je skopiować w sekundę.","Bezpieczne karty potwierdzają tożsamość kryptograficznie, a czytnik musi to sprawdzać."] },
 ];
 const SIDE = [
   { id:"p1", name:"Prezent czy pułapka?", max:30, short:"Oceńcie 8 wiadomości. Trzeba trafić co najmniej 6." },
@@ -436,19 +439,6 @@ function watchTeams(on){
     }, ()=>{ S.error = "Nie mogę pobrać rankingu."; refresh(); });
   } else if (!on && unsubTeams){ unsubTeams(); unsubTeams = null; }
 }
-const PUB = { data:null, at:0, loading:false };
-async function loadPub(){
-  if (!S.db || PUB.loading) return;
-  PUB.loading = true;
-  try {
-    const snap = await getDocsFromServer(collection(S.db,'leaderboard'));
-    const {sch} = buildRanking(snap.docs.map(d=>({id:d.id,...d.data()})),schools());
-    PUB.data = {schools:sch,at:Timestamp.now()}; PUB.error='';
-  } catch(e){ PUB.error='Brak połączenia — poprzedni ranking może być nieaktualny.'; }
-  PUB.at = Date.now(); PUB.loading = false;
-  refresh();
-}
-
 function watchTeam(code){
   unsubTeam?.(); unsubMembers?.();
   stopDeviceWatch();
@@ -867,7 +857,7 @@ function renderHome(){
       visibleSide().map(s=>h("button",{class:"card",onclick:()=>{view={type:"side",id:s.id};render();}},
         h("div",{class:"spread"}, h("h3",null,s.name), sd[s.id] ? h("span",{class:"pill ok"},"✓ +" + s.max) : h("span",{class:"pill gold"},"+" + s.max + " pkt")),
         h("span",{class:"muted small"}, s.short)))),
-    rankingCard(),
+    h('p',{class:'muted small',style:'text-align:center'},'Ranking szkół pokazujemy na telewizorze w sali.'),
     h("div",{class:"row",style:"justify-content:center"}, leaveBtn())
   ];
   put(...nodes);
@@ -900,7 +890,7 @@ function renderStation(s){
     nodes.push(h('p',{class:'muted small'},'Orientacyjnie '+STATION_MINUTES+' min na stację. To wskazówka organizacyjna, nie limit zapisu flagi.'));
     if (s.hasTask) nodes.push(h("button",{class:"btn",onclick:()=>{view={type:"s3hub"};render();}},"🔎 Otwórz śledztwo"));
     // Strony stacji (#gra, #skarbiec, #siem, #drzwi) są tylko na sprzęcie w sali, nie w telefonie uczestnika.
-    if(!s.hasTask)nodes.push(h('p',{class:'msg'},'Zadanie wykonujecie na sprzęcie w sali stacji. Flagę zobaczycie na jego ekranie.'));
+    if(!s.hasTask)nodes.push(h('p',{class:'msg'},s.spokenFlag?'Zadanie wykonujecie z prowadzącym. Flagę poda wam słownie, gdy sprawdzi kopię karty.':'Zadanie wykonujecie na sprzęcie w sali stacji. Flagę zobaczycie na jego ekranie.'));
     const input=h('input',{id:'station-flag',class:'code',maxlength:40,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'Flaga ze stacji'});
     const error=h('div',{class:'msg err',hidden:true});
     const active=S.config.phase==='main'&&S.config.mainEndsAt?.toMillis()>Date.now();
@@ -929,26 +919,27 @@ function cardsExplained(){
   const row=(a,b,c)=>h('tr',null,h('td',null,a),h('td',null,b),h('td',null,c));
   return [
     h('section',{class:'card'},h('h3',null,'Dlaczego kopia zadziałała?'),
-      h('p',null,'Karta elfa wysyła czytnikowi tylko swój numer seryjny, czyli UID. To nie jest tajemnica: każdy czytnik, także Flipper, odczyta go z kilku centymetrów.'),
-      h('p',null,'Czytnik w drzwiach sprawdzał wyłącznie ten numer. Kopia z tym samym UID wygląda dla niego dokładnie tak samo jak oryginał.')),
+      h('p',null,'Karta elfa to zwykła karta RFID 125 kHz (np. typu EM4100). Nie ma żadnego szyfrowania: każdemu czytnikowi, także Flipperowi, wysyła ten sam stały numer.'),
+      h('p',null,'Czytnik sprawdza wyłącznie ten numer. Kopia z tym samym numerem wygląda dla niego dokładnie tak samo jak oryginał, a odczyt trwa sekundę.')),
     h('section',{class:'card'},h('h3',null,'Nowoczesna karta: wyzwanie i odpowiedź'),
       h('ol',{class:'tips'},
         h('li',null,'Czytnik wysyła karcie losową liczbę, za każdym razem inną (wyzwanie).'),
         h('li',null,'Karta oblicza odpowiedź tajnym kluczem zapisanym w chipie.'),
         h('li',null,'Czytnik sprawdza odpowiedź. Klucz nigdy nie opuszcza karty.')),
-      h('p',null,'Flipper odczyta UID takiej karty, ale bez klucza nie poda poprawnej odpowiedzi. Nagranie starej odpowiedzi też nic nie da, bo następne wyzwanie będzie inne. Tak działają np. karty MIFARE DESFire EV2/EV3 i karty w portfelu telefonu.')),
+      h('p',null,'Flipper odczyta numer takiej karty, ale bez klucza nie poda poprawnej odpowiedzi. Nagranie starej odpowiedzi też nic nie da, bo następne wyzwanie będzie inne. Tak działają np. karty 13,56 MHz MIFARE DESFire EV2/EV3 i karty w portfelu telefonu.')),
     h('section',{class:'card'},h('h3',null,'Porównanie'),
       h('div',{class:'tablewrap'},h('table',null,
-        h('thead',null,h('tr',null,h('th',null,''),h('th',null,'Karta elfa (UID)'),h('th',null,'Nowoczesna karta'))),
+        h('thead',null,h('tr',null,h('th',null,''),h('th',null,'Karta elfa (RFID 125 kHz)'),h('th',null,'Nowoczesna karta'))),
         h('tbody',null,
-          row('Co sprawdza czytnik','sam numer UID','odpowiedź obliczoną tajnym kluczem'),
+          row('Co sprawdza czytnik','sam numer karty','odpowiedź obliczoną tajnym kluczem'),
           row('Czy jest tajemnica','nie, numer jest jawny','tak, klucz zamknięty w chipie'),
           row('Kopia Flipperem','otwiera drzwi','nie przejdzie'))))),
     h('section',{class:'card'},h('h3',null,'Uwaga na pułapki'),h('ul',{class:'tips'},
+      h('li',null,'Karty 125 kHz wciąż są w wielu blokach, szkołach i biurach. Taki identyfikator to w praktyce klucz, który każdy może podrobić.'),
       h('li',null,'„Szyfrowana” nie znaczy „bezpieczna”. Starsze karty MIFARE Classic mają złamane szyfrowanie i ich klucze często da się odzyskać.'),
-      h('li',null,'Nowoczesna karta nic nie da, jeśli czytnik jest źle ustawiony i sprawdza tylko UID. Wtedy zwykła kopia znowu otwiera drzwi. Liczy się karta i czytnik razem.'),
+      h('li',null,'Nowoczesna karta nic nie da, jeśli czytnik jest źle ustawiony i sprawdza tylko numer. Wtedy zwykła kopia znowu otwiera drzwi. Liczy się karta i czytnik razem.'),
       h('li',null,'Karta płatnicza przy każdej płatności tworzy jednorazowy kod. Dane odczytane z jej powierzchni nie wystarczą, żeby zapłacić.'))),
-    h('div',{class:'msg'},h('b',null,'Wniosek: '),'UID to numer, a nie dowód tożsamości. Bezpieczny dostęp wymaga kryptografii w karcie i czytnika, który naprawdę ją sprawdza.')
+    h('div',{class:'msg'},h('b',null,'Wniosek: '),'Numer karty (UID) to numer, a nie dowód tożsamości. Bezpieczny dostęp wymaga kryptografii w karcie i czytnika, który naprawdę ją sprawdza.')
   ];
 }
 
@@ -1789,27 +1780,8 @@ function sideAgent(id){
   draw();
 }
 
-/* ===================== RANKING ===================== */
-// ranking na telefonie: jeden dokument, czytany przy wejściu i na przycisk (z przerwą 30 s)
-let rankRefreshTimer=null;
-function rankingCard(){
-  if (!PUB.at && !PUB.loading) loadPub();
-  const wait = Math.max(0, 30 - Math.floor((Date.now() - PUB.at)/1000));
-  const btn = h("button",{class:"btn sm ghost",disabled:PUB.loading || wait > 0,onclick:()=>{ loadPub(); refresh(); }},
-    PUB.loading ? "Wczytuję…" : wait > 0 ? "Odśwież (za " + wait + " s)" : "Odśwież");
-  clearTimeout(rankRefreshTimer);
-  if (wait > 0 && !PUB.loading) rankRefreshTimer=setTimeout(()=>{ if (route()==="" || route()==="gracz") refresh(); }, wait*1000 + 50);
-  const d = PUB.data;
-  const when = d && d.at && d.at.toDate ? d.at.toDate().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"}) : "";
-  if (!d || !Array.isArray(d.schools)) return h("section",{class:"card"}, h("div",{class:"spread"}, h("h2",null,"Ranking szkół"), btn),
-    h("p",{class:"muted small"}, PUB.error || (PUB.at ? 'Brak wyników. Ranking działa także bez rzutnika.' : 'Wczytuję ranking…')));
-  const top = Math.max(1, ...d.schools.map(s=>Number(s.avg)||0));
-  return h("section",{class:"card"}, h("div",{class:"spread"}, h("h2",null,"Ranking szkół"), btn),
-    d.schools.map((s,i)=>h("div",{class:"stack",style:"gap:4px"},
-      h("div",{class:"spread"}, h("span",null,s.place + ". " + String(s.name||"")), h("span",{class:"mono"}, (Number(s.avg)||0).toLocaleString('pl-PL',{maximumFractionDigits:2}) + " pkt/drużynę")),
-      h("div",{class:"bar"}, h("i",{style:"width:" + Math.round((Number(s.avg)||0)/top*100) + "%"})))),
-    h("p",{class:"muted small"},(when ? "Pobrano o " + when + ". " : "") + 'Liczy się średnia aktywnych drużyn. Remis oznacza wspólne miejsce.'),PUB.error?h('p',{class:'msg err'},PUB.error):null);
-}
+/* ===================== RANKING (tylko #ekran) ===================== */
+// Telefony nie czytają rankingu: przy setkach uczniów każde odświeżenie czytałoby wszystkie drużyny.
 let clockTimer = null;
 function renderScreen(){
   app.className = "wrap wide";
@@ -1823,6 +1795,8 @@ function renderScreen(){
   tick(); clearInterval(clockTimer); clockTimer = setInterval(tick, 1000);
   put(
     h("div",{class:"spread"}, h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},S.config.phase==="ended"?"Centrum Logistyki Mikołaja · wyniki końcowe":"Centrum Logistyki Mikołaja · ranking na żywo"), h("h1",{style:"font-size:2.6rem"},"Operacja Biegun")),
+      h('div',{class:'screen-join'},h('img',{src:'/qr-gra.svg',alt:'Kod QR do gry Operacja Biegun',width:'132',height:'132'}),
+        h('div',{class:'stack',style:'gap:2px'},h('span',{class:'eyebrow'},'Dołącz do gry'),h('span',{class:'screen-url mono'},'operacja-biegun.web.app'),h('span',{class:'muted small'},'Zeskanuj telefonem i załóż drużynę'))),
       h("div",{class:"stack",style:"gap:2px;align-items:flex-end"}, clock, left)),
     h("div",{class:"screen"},
       h("div",{class:"stack",style:"gap:14px"}, h("h2",null,"Szkoły · średnia punktów na drużynę"),

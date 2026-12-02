@@ -4,6 +4,8 @@
 
 ### Cyberhamownia HX-1: audyt zamiast rekordów — 29.11.2026
 
+- 02.12.2026 (QR i karty RFID): `npm test` **68/68**. `#ekran` pokazuje kod QR (`/qr-gra.svg`, ten sam co na plakacie) i adres operacja-biegun.web.app. Stacja 4: karta RFID 125 kHz, opis „125 kHz RFID → Read → Save → Emulate” i komunikat, że flagę podaje prowadzący słownie po sprawdzeniu kopii; objaśnienie po fladze mówi o karcie 125 kHz bez szyfrowania.
+- 02.12.2026: `npm test` **67/67**. Terminal ucznia nie czyta rankingu (brak `rankingCard`/`loadPub`); jedyne zapytanie o `leaderboard` to nasłuch `#ekran` i panelu organizatora.
 - 01.12.2026 (hamownia na żywo): `npm test` **66/66**. Pomiar fabryczny rusza sam; tabela „Co panel czyta z przeglądarki” pokazuje i podświetla zmienne. Zmiana `gra.doladowanie` w konsoli sama uruchamia pomiar, `gra.wynik.moc` sama synchronizuje raport, a `rola=diagnosta` w etapie 3 sama otwiera panel. Testy wywołują obserwator zmian ręcznie: brak zmiany = brak nowego pomiaru, błędna nastawa (100 bar) nie uruchamia pomiaru w pętli, rola ustawiona zawczasu nie daje flagi przed etapami 1–2, a zatrzymanie widoku wyłącza obserwator. Cele etapów nazywają zmienną bez otwierania podpowiedzi.
 - `npm test`: **65/65**. Model odrzuca doładowanie 100, NaN, Infinity, nieprawidłowe typy i obroty poza zakresem. Dla dopuszczalnych nastaw wszystkie próbki mieszczą się w stałych osiach 350 KM / 500 Nm / 7200 obr/min. Przyspieszenie i rekordy usunięto.
 - Pełny przebieg: obowiązkowy pomiar fabryczny → zmiana ECU i wzrost mocy o co najmniej 15% → `gra.wynik.moc = 420` i jawny zapis raportu → rola diagnosty i flaga. Nie można pominąć kolejności samą podmianą obiektu lub rolą. Format raportu sprawdzany oddzielnie od jego zgodności z pomiarem; to celowo pokazany błąd aplikacji.

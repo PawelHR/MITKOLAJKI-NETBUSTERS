@@ -233,7 +233,7 @@ test('SIEM: informacja o zaznaczeniu wszystkich alertów ataku; podpowiedź mów
   h.run('SV.picked.delete("a7")');await submit(h,'Zgłoszenie incydentu');assert.equal(h.run('SV.pin'),'481927');h.clean();
 });
 test('laby mają etykietę Do zrobienia; terminal bez sygnału 06 i usuniętych zadań',()=>{
-  const h=harness();h.run('S.code="ABCD";ls.set("ob_team",S.code);S.user={uid:"a",isAnonymous:true};S.teamLoaded=true;S.team={id:S.code,name:"Elfy",unlocked:{s1:true},side:{p8:true}};rankingCard=()=>null;renderHome()');
+  const h=harness();h.run('S.code="ABCD";ls.set("ob_team",S.code);S.user={uid:"a",isAnonymous:true};S.teamLoaded=true;S.team={id:S.code,name:"Elfy",unlocked:{s1:true},side:{p8:true}};renderHome()');
   assert.ok(h.app.textContent.includes('Do zrobienia'));assert.ok(!h.app.textContent.includes('zablokowana'));
   for(const gone of ['Grand Scam','sygnał 06','Co zdradza zdjęcie','Darmowe pierniki'])assert.ok(!h.app.textContent.includes(gone),gone);
   assert.ok(h.app.textContent.includes('/8'),'licznik zadań');
@@ -452,11 +452,24 @@ test('analiza incydentu (malware): 5 przypadków, 10 odpowiedzi, zaliczenie od 8
   for(const c of f.run('MALWARE.map(c=>[c.types.find(t=>t!==c.type),c.acts.find(t=>t!==c.act)])')){await f.click(c[0]);await f.click(c[1]);await f.click(f.app.textContent.includes('Pokaż wynik')?'Pokaż wynik':'Następny przypadek');}
   assert.match(f.app.textContent,/Potrzeba co najmniej 8/);assert.equal(f.context.saved.length,0);
 });
-test('stacja 4: zadanie wprost (jedna karta, bez etui), po fladze objaśnienie kart zamiast fabuły i porad',()=>{
+test('stacja 4: karta RFID 125 kHz, flaga słownie od prowadzącego, po fladze objaśnienie kart zamiast fabuły i porad',()=>{
   const h=harness();h.run('S.config={phase:"main",mainEndsAt:{toMillis:()=>Date.now()+60000}};S.team={unlocked:{},name:"X",id:"ABCD"};renderStation(STATIONS[3])');
-  assert.match(h.app.textContent,/Skopiujcie kartę elfa/);assert.ok(!/etui|grafik|Ustalcie, czyja/i.test(h.app.textContent));h.clean();
+  assert.match(h.app.textContent,/Skopiujcie kartę RFID elfa/);assert.match(h.app.textContent,/125 kHz RFID → Read → Save → Emulate/);assert.match(h.app.textContent,/poda wam flagę słownie/);assert.ok(!/Flagę zobaczycie na jego ekranie|NFC → Read/.test(h.app.textContent));assert.ok(!/etui|grafik|Ustalcie, czyja/i.test(h.app.textContent));h.clean();
   h.run('S.team.unlocked={s4:true};renderStation(STATIONS[3])');
-  for(const t of ['Fragment klucza odzyskany','Dlaczego kopia zadziałała','wyzwanie','MIFARE Classic','UID to numer, a nie dowód tożsamości'])assert.ok(h.app.textContent.includes(t),t);
+  for(const t of ['Fragment klucza odzyskany','Dlaczego kopia zadziałała','wyzwanie','MIFARE Classic','RFID 125 kHz','to numer, a nie dowód tożsamości'])assert.ok(h.app.textContent.includes(t),t);
   assert.ok(!h.app.textContent.includes('Jak się bronić'));assert.ok(!h.app.textContent.includes(h.run('STATIONS[3].story')));h.clean();
   h.run('S.team.unlocked={s1:true};renderStation(STATIONS[0])');assert.ok(h.app.textContent.includes('Jak się bronić'),'inne laby bez zmian');
+});
+test('telefon nie czyta rankingu: brak zapytania o leaderboard w terminalu, ranking tylko na #ekran',()=>{
+  const h=harness();const html=require('node:fs').readFileSync('public/index.html','utf8');
+  assert.equal(h.run('typeof rankingCard'),'undefined');assert.equal(h.run('typeof loadPub'),'undefined');
+  assert.equal((html.match(/collection\(S\.db,['"]leaderboard['"]\)/g)||[]).length,1,'jedno zapytanie: nasłuch #ekran i panelu');
+  h.run('S.code="ABCD";S.user={uid:"a",isAnonymous:true};S.teamLoaded=true;S.team={id:S.code,name:"Elfy",unlocked:{},side:{}};renderHome()');
+  assert.match(h.app.textContent,/Ranking szkół pokazujemy na telewizorze/);assert.ok(!/Odśwież/.test(h.app.textContent));h.clean();
+});
+test('#ekran: kod QR i adres strony do dołączenia',()=>{
+  const h=harness();h.context.setInterval=()=>1;h.context.clearInterval=()=>{};
+  h.run('S.teamsLoaded=true;S.teams=[];S.config={phase:"main",mainEndsAt:{toDate:()=>new Date()}};renderScreen()');
+  assert.match(h.app.textContent,/operacja-biegun\.web\.app/);assert.match(h.app.textContent,/Dołącz do gry/);
+  const img=h.elements().find(e=>e.tagName==='IMG');assert.equal(img.attrs.src,'/qr-gra.svg');assert.ok(require('node:fs').existsSync('public/qr-gra.svg'));h.clean();
 });

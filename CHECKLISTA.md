@@ -10,8 +10,8 @@ Tylko to, co trzeba zrobić przed wydarzeniem, w jego trakcie i po nim. Szczegó
 - [ ] W `#admin` → Ustawienia: nazwy **czterech** szkół, sale `Sala 1 | Sala 1 | Sala 2 | Sala 2`, wiadomość centrali.
 - [ ] Termin gry (`mainEndsAt`) z **datą i godziną** po turze **ostatniej** klasy; etap „Gra główna”.
 - [ ] Wydrukowane: plakaty z QR do gry, ulotki, dyplomy uczestnictwa (`plakaty/dyplom.pdf`) z zapasem i podpisane. Skarbiec działa bez podpowiedzi rozłożonych po sali.
-- [ ] Sprzęt stacji 4: Flipper Zero, jedna karta koła NTAG215, Android z Chrome i NFC (np. telefon prowadzącego); opcjonalnie laptop koła do BadUSB.
-- [ ] Karta koła zapisana w `#drzwi` na telefonie, który będzie czytnikiem; próba oryginału i kopii z Flippera.
+- [ ] Sprzęt stacji 4: dwa Flippery Zero (kopiowanie i „czytnik” prowadzącego), jedna karta koła RFID 125 kHz, kartka z jej numerem; opcjonalnie laptop koła do BadUSB.
+- [ ] Próba: kopia karty Flipperem (125 kHz RFID → Read → Save → Emulate) i odczyt emulacji drugim Flipperem — numery zgodne. Prowadzący zna flagę labu 4 i podaje ją słownie.
 
 ## Próba generalna (dzień wcześniej lub rano)
 - [ ] Pełna tura na czas z kilkoma osobami: założenie drużyny, dołączenie kodem, wszystkie cztery flagi, SIEM z PIN-em, wynik na `#ekran`.

@@ -56,7 +56,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 | 1 | Cyberhamownia | Audyt stanowiska HX-1 w izolowanej piaskownicy `#gra`: fabryczny pomiar odniesienia, zmiana ECU przez `gra.doladowanie = 1.2`, podmiana `gra.wynik.moc = 420` i jawny zapis raportu, a następnie `rola`: `mechanik` → `diagnosta` w Local Storage. Wykres o stałych skalach pokazuje pomiar, dwie karty ujawniają różnicę między nim a raportem. Nastawy spoza zakresu blokują próbę. Bez przyspieszenia i tabeli rekordów; 300 lokalnych pkt audytu nie zmienia rankingu. | W protokole diagnosty po trzech naruszeniach |
 | 2 | Złam skarbiec | W symulatorze `#skarbiec` dobierają typ hasha (32 znaki hex), słownik i maskę. Samodzielnie porównują ustawienia i próbują kombinacji — bez podpowiedzi rozłożonych po sali. Po otwarciu skarbca porównują MD5, bcrypt i Argon2id i widzą, jak sól różnicuje hashe tego samego hasła. Dla chętnych projekt logowania do nowego skarbca: samo hasło, SMS, aplikacja albo passkey, sprawdzone na pięciu typach ataków. | Odzyskane hasło jest flagą |
 | 3 | Fałszywy Mikołaj | Śledztwo SOC całej drużyny, ze wspólnym postępem na serwerze. Na telefonach: skrzynka księgowej z 5 mailami (nagłówki, prawdziwe adresy linków, phishing czy wiarygodny), podgląd cudzych list przez zmianę numeru w adresie (IDOR) i moment włamania w logach. Na komputerach w Sali 2: **North Pole SIEM** (`#siem`), czyli uproszczony prawdziwy SIEM. Przeszukują w nim ok. 480 zdarzeń zapytaniami `pole:wartość`, czytają histogram i alerty reguł korelacyjnych i oddzielają szum od ataku. Zgłoszenie incydentu (alerty, adres, konto, moment wejścia, sesja, priorytet) daje PIN, który wpisują w telefonie. Na koniec osobno układają reakcję na incydent. | W hubie śledztwa po reakcji |
-| 4 | Biuro Grincha | Z pomocą prowadzącego kopiują Flipperem jedyną kartę elfa (karta koła) i otwierają kopią czytnik UID `#drzwi`. Po wpisaniu flagi terminal wyjaśnia, dlaczego tę kartę dało się skopiować, a nowoczesnej karty z kryptograficznym wyzwaniem i odpowiedzią nie. Na koniec prowadzący podłącza do własnego laptopa „podrzucony pendrive” (BadUSB), który sam pisze ostrzeżenie w Notatniku. | Czytnik po zgodnym UID |
+| 4 | Biuro Grincha | Z pomocą prowadzącego kopiują Flipperem (125 kHz RFID) jedyną kartę RFID elfa (karta koła) i pokazują działającą kopię. Prowadzący sprawdza ją drugim Flipperem i podaje flagę słownie. Po wpisaniu flagi terminal wyjaśnia, dlaczego tę kartę dało się skopiować, a nowoczesnej karty z kryptograficznym wyzwaniem i odpowiedzią nie. Na koniec prowadzący podłącza do własnego laptopa „podrzucony pendrive” (BadUSB), który sam pisze ostrzeżenie w Notatniku. | Prowadzący słownie, po sprawdzeniu kopii |
 
 **Drużyna sama wpisuje flagę ze strony stacji w odpowiednim labie, bez akceptacji prowadzącego.** To inny kod niż 6-znakowy kod dołączenia do drużyny. Prowadzący zachowuje tryb awaryjny z uzasadnieniem. Scenariusze minuta po minucie, sprzęt i plan B: **[STACJE.md](STACJE.md)**.
 
@@ -66,13 +66,13 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 
 | Adres | Zastosowanie |
 |---|---|
-| `/` | Drużyna, misja, sale, zadania, ranking |
+| `/` | Drużyna, misja, sale, zadania (ranking tylko na `#ekran`) |
 | `/#admin` | Logowanie organizatora, etapy, członkostwo, stacje, kontrola podejrzanych zaliczeń, CSV |
-| `/#ekran` | Publiczny ranking na żywo i tabela hakerów (punkty za zadania poboczne); logowanie nie jest potrzebne |
+| `/#ekran` | Publiczny ranking na żywo, tabela hakerów (punkty za zadania poboczne) oraz kod QR i adres strony do dołączenia; logowanie nie jest potrzebne |
 | `/#gra` | Izolowana piaskownica Cyberhamowni |
 | `/#skarbiec` | Komputery w Sali 1 (stacja 2): symulator haseł, sól, projekt zabezpieczeń logowania; odpowiedź to jawny rekwizyt |
 | `/#siem` | Komputery w Sali 2 (stacja 3): North Pole SIEM — zapytania, histogram, alerty, zgłoszenie incydentu i PIN zadania 4 |
-| `/#drzwi` | Demonstracyjny czytnik NFC i pełny ekran; konfiguracja tylko po logowaniu |
+| `/#drzwi` | Opcjonalny czytnik NFC 13,56 MHz (Web NFC); przy kartach RFID 125 kHz nieużywany |
 
 ### Punkty
 
@@ -125,7 +125,7 @@ Piaskownica gry ma `sandbox="allow-scripts"` **bez** `allow-same-origin`, blokad
 
 ### Odczyty i offline
 
-Telefony słuchają własnej drużyny i członków oraz jednego dokumentu konfiguracji. Ranking pobierają na żądanie, maks. raz na 30 s (N odczytów dla N drużyn). Tylko ekran i zalogowany panel słuchają publicznych wyników na żywo. Punkty publikowane są przy zaliczeniu, **bez zależności od rzutnika**. Dla 40 drużyn i 160 telefonów, po 20 odświeżeń rankingu: ok. 12800 odczytów samego rankingu; dodaj aktualizacje drużyn, reguły i ekrany, monitoruj limit Spark 50 tys./dzień.
+Telefony słuchają własnej drużyny i członków oraz jednego dokumentu konfiguracji. **Rankingu nie czytają**: pokazuje go tylko `#ekran` (i panel organizatora), który słucha publicznych wyników na żywo i przy każdej zmianie czyta tylko zmienioną drużynę. Punkty publikowane są przy zaliczeniu, bez zależności od rzutnika. Szacunek dla 500 uczniów (ok. 140 drużyn, ok. 450 urządzeń, jeden dzień): ok. 30–40 tys. odczytów (drużyny, członkowie, konfiguracja, odczyty reguł, ekran i panel) i ok. 7–10 tys. zapisów — w limitach Spark 50 tys. odczytów i 20 tys. zapisów dziennie. Limity odnawiają się o północy czasu pacyficznego (9:00 w Polsce). Monitoruj zużycie w konsoli Firebase; „Sprawdź zaliczenia” czyta audyt wszystkich drużyn, więc nie klikaj go co chwilę.
 
 Service worker przechowuje wyłącznie publiczną stronę, moduły punktacji/flag i wcześniej pobrane moduły SDK. Nie cache'uje odpowiedzi Auth/Firestore. Wczytane zadania można dokończyć bez sieci; nowa sesja i zaliczenie wymagają połączenia. Transakcja nie pokazuje sukcesu przed potwierdzeniem serwera. Offline nie jest pełną lokalną kopią gry.
 
