@@ -61,7 +61,7 @@ Każde naruszenie daje **100 lokalnych punktów audytu**, łącznie 300, bez wp�
 **Wnioski:** walidacja zakresu nie zastępuje autoryzacji, a sprawdzenie formatu raportu nie potwierdza pomiaru. W rzeczywistym systemie zaufany sterownik pilnuje bezpiecznych nastaw, system weryfikuje uprawnienia, a raport wiąże z autentycznymi danymi stanowiska. Tutaj cały pomiar jest dydaktyczną symulacją po stronie klienta, nie rzeczywistym zaufanym serwerem. Serwer gry zatwierdza dopiero wpisanie flagi — nie dowodzi samodzielnego wykonania audytu.
 
 **Izolacja:** sandbox bez `allow-same-origin`, brak sieci i bezpośredniego dostępu do sesji lub storage rodzica. Strona przekazuje ramce wyłącznie demonstracyjną rolę `mechanik`/`diagnosta`; ramka może poprosić tylko o jej reset do `mechanik`. Kanał nie przekazuje wyników, flag zaliczenia ani uprawnień Firebase. Nie zdejmuj sandboxa: Console w ramce służy etapom 1–2, a Application → Local Storage głównej strony etapowi 3. Wpis `rola=diagnosta` nie nadaje uprawnień organizatora.
-**Reset:** „Nowa drużyna (reset hamowni)” przywraca nastawy, usuwa pomiar fabryczny, raport, punkty audytu, protokół i podpowiedzi oraz resetuje rzeczywisty wpis `rola=mechanik`. Nie czyści innych danych przeglądarki ani sesji terminala. Pomiar zatrzymuje się na czas ukrycia karty; w spoczynku i po zakończeniu nie ma ciągłej animacji.
+**Reset automatyczny:** każde otwarcie `/#gra` zaczyna od roli `mechanik` i świeżej hamowni, a po 10 minutach bez kliknięć, klawiszy i zmian z konsoli hamownia sama wraca do początku (świeżej, nietkniętej nie resetuje w kółko). **Reset ręczny:** „Nowa drużyna (reset hamowni)” przywraca nastawy, usuwa pomiar fabryczny, raport, punkty audytu, protokół i podpowiedzi oraz resetuje rzeczywisty wpis `rola=mechanik`. Nie czyści innych danych przeglądarki ani sesji terminala. Pomiar zatrzymuje się na czas ukrycia karty; w spoczynku i po zakończeniu nie ma ciągłej animacji.
 **Plan B:** prowadzący pokazuje F12 na rzutniku. Za korzystanie z instrukcji nie odejmujemy punktów.
 
 ## 2 · Złam skarbiec — symulator haseł
@@ -85,7 +85,7 @@ AES-GCM w kodzie nie ukrywa odpowiedzi skutecznie, bo materiał klucza pochodzi 
 - **Zaprojektujcie zabezpieczenie skarbca:** samo hasło, hasło + SMS, hasło + aplikacja uwierzytelniająca albo passkey. Symulator sprawdza pięć ataków: zgadywanie, hasło z cudzego wycieku, phishing, SIM swap i wyciek bazy. Wynik: 0/5, 3/5, 4/5, 5/5. Puenta: każdy drugi składnik pomaga, ale tylko passkey nie da się wpisać na fałszywej stronie.
 
 **Obrona:** imiona i daty padają pierwsze; długa losowa fraza i menedżer haseł; po stronie serwisu wolna funkcja z solą. Zalecany jest **Argon2id** (pamięciożerny, memory-hard). **bcrypt** to starsza alternatywa: też wolny i z solą, ale używa stałych ok. 4 KB pamięci, więc nie jest funkcją pamięciożerną tego rodzaju co Argon2id. Przy odpowiednim koszcie nadal akceptowalny. Nigdy zwykły MD5. Czasy na ekranie są ilustracją zależną od sprzętu i parametrów, nie gwarancją.
-**Reset:** „Nowa drużyna (reset)” zeruje opcje i próby. **Plan B:** wybór opcji na kartce, zatwierdzenie przez prowadzącego.
+**Reset:** „Nowa drużyna (reset)” zeruje opcje i próby. Robi się to też samo przy każdym wejściu na `/#skarbiec` i po 10 minutach bezczynności (tak samo działa `/#siem`). **Plan B:** wybór opcji na kartce, zatwierdzenie przez prowadzącego.
 
 ## 3 · Fałszywy Mikołaj — wspólny SOC
 

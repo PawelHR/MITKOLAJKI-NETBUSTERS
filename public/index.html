@@ -2066,6 +2066,7 @@ function fmtTime(s){
   return y < 1e6 ? Math.round(y).toLocaleString("pl-PL") + " lat" : y.toExponential(1).replace(".",",") + " lat";
 }
 const fmtNum = n => n.toLocaleString("pl-PL");
+function vaultFresh(){ clearInterval(vaultTimer); Object.assign(VS,{type:null,dict:null,mask:null,kase:null,running:false,fails:0,t0:Date.now(),done:false}); }
 function renderVault(){
   app.className = "wrap wide";
   if (vaultRoot && app.contains(vaultRoot)) return;          // nie przerywaj trwającej rundy
@@ -2164,7 +2165,7 @@ function renderVault(){
         h("p",{class:"muted small"},"Uwaga: 32 znaki szesnastkowe pasują do MD5, ale też np. do NTLM. Sama długość zawęża typ, ale go nie przesądza — w realnym śledztwie sprawdza się to dokładniej."),
         ),
       vaultSaltCard(), vaultDesignCard(),
-      h("button",{class:"btn ghost",onclick:()=>{ Object.assign(VS,{type:null,dict:null,mask:null,kase:null,running:false,fails:0,t0:Date.now(),done:false}); vaultRoot=null; renderVault(); }},"Nowa drużyna (reset)"));
+      h("button",{class:"btn ghost",onclick:()=>{ vaultFresh(); vaultRoot=null; renderVault(); }},"Nowa drużyna (reset)"));
     result.scrollIntoView({behavior:"smooth",block:"start"});
   }
   const result = h("div",{class:"stack"});
@@ -2372,7 +2373,8 @@ function renderSiem(){
   put(siemRoot);
   draw();
 }
-function siemReset(){ Object.assign(SV,{query:'',limit:60,picked:new Set(),form:{},fails:0,pin:null}); siemRoot=null; renderSiem(); }
+function siemFresh(){ Object.assign(SV,{query:'',limit:60,picked:new Set(),form:{},fails:0,pin:null}); }
+function siemReset(){ siemFresh(); siemRoot=null; renderSiem(); }
 
 /* Skarbiec po odzyskaniu hasła: sól i projekt zabezpieczeń logowania (bez punktów). */
 function vaultSaltCard(){
@@ -2525,7 +2527,7 @@ let gameRoot = null, gameRaf = null, gameKeyDown = null, gameKeyUp = null, gameB
 function readGameRole(){ return ls.get('rola')==='diagnosta'?'diagnosta':'mechanik'; }
 function bridgeGameRole(frame){
   // Jedyny odczyt dla gry: jawny rekwizyt „rola”. Nigdy dowolny klucz, Auth lub Firebase.
-  ls.set('rola',readGameRole());
+  ls.set('rola',readGameRole()); // normalizuje nieznane wartości
   let lastRole=null;
   const sync=force=>{
     const role=readGameRole();if(!force&&role===lastRole)return;
@@ -2555,6 +2557,7 @@ function renderGame(){
   app.className='wrap wide';
   if (app.querySelector('iframe')) return;
   stopGame();
+  ls.set('rola','mechanik'); // każde otwarcie ćwiczenia zaczyna od roli mechanika, nawet gdy poprzednia drużyna nie kliknęła resetu
   // Opaque origin: bez allow-same-origin. Brak dostępu do sesji/Auth/storage rodzica.
   // Kanał przekazuje wyłącznie rolę ćwiczenia i jej reset; nigdy wyniki lub uprawnienia.
   const frame=h('iframe',{title:'Odizolowana Cyberhamownia',sandbox:'allow-scripts',style:'width:100%;height:1650px;border:0;border-radius:12px'});
@@ -2579,7 +2582,7 @@ function stopGame(){
   gameKeyDown = gameKeyUp = null; gameRoot = null;
 }
 // Uproszczony, ograniczony model dydaktyczny. Nie służy do strojenia prawdziwego silnika.
-const DYNO = { stockBoost:0.6, stockLimit:6500, maxBoost:1.5, minLimit:4500, maxLimit:7200, plotKm:350, plotNm:500, reportTarget:420, runMs:3600 };
+const DYNO = { idleMs:600000, stockBoost:0.6, stockLimit:6500, maxBoost:1.5, minLimit:4500, maxLimit:7200, plotKm:350, plotNm:500, reportTarget:420, runMs:3600 };
 function dynoSim(boost, limit){
   if(typeof boost!=='number'||!Number.isFinite(boost)||boost<0||boost>DYNO.maxBoost)
     return {ok:false,reason:'Doładowanie musi być liczbą od 0 do '+DYNO.maxBoost+' bar. Dla tej symulacji 100 bar jest poza zakresem. Przywróćcie gra.doladowanie = 0.6 albo wybierzcie wartość z dozwolonego zakresu.',pts:[]};
@@ -2623,7 +2626,8 @@ function renderVulnerableGame(){
   const ecu=h('p',{class:'small mono'}),plotCaption=h('p',{class:'small muted'});
   const startBtn = h('button',{class:'btn',onclick:()=>start()},'▶ Powtórz pomiar');
   const vars=h('tbody');
-  let seenEcu='',seenMoc='',seenRole='',poller=null;
+  let seenEcu='',seenMoc='',seenRole='',poller=null,lastActivity=performance.now(),lastChange='';
+  const activity=()=>{lastActivity=performance.now();};
   const diagBtn = h('button',{class:'btn ghost',onclick:()=>openDiag()},'🔧 Panel diagnosty');
   const factoryBtn=h('button',{class:'btn ghost sm',onclick:()=>{
     if(run||won||stage>=2)return;gra.doladowanie=DYNO.stockBoost;gra.limitObrotow=DYNO.stockLimit;updatePanels();
@@ -2716,6 +2720,10 @@ function renderVulnerableGame(){
   }
   function poll(){
     // Panel celowo ufa przeglądarce: każda zmiana w konsoli lub Local Storage działa od razu.
+    const changeKey=ecuKey()+'|'+mocKey()+'|'+role();
+    if(changeKey!==lastChange||run){lastChange=changeKey;lastActivity=performance.now();}
+    const dirty=won||stage>0||breaches.length>0||hintLvl>0||gra.doladowanie!==DYNO.stockBoost||gra.limitObrotow!==DYNO.stockLimit||role()!=='mechanik';
+    if(dirty&&performance.now()-lastActivity>=DYNO.idleMs){ reset(); say('Hamownia zresetowała się sama po 10 minutach bezczynności. Nowa drużyna zaczyna od pomiaru fabrycznego.'); return; }
     if(won)return;
     if(!run&&ecuKey()!==seenEcu){ seenEcu=ecuKey(); if(stage<2)start(true); }
     if(!run&&mocKey()!==seenMoc){ seenMoc=mocKey(); if(stage===1)saveReport(); }
@@ -2853,7 +2861,8 @@ function renderVulnerableGame(){
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('pagehide',stopGame);
   poller=setInterval(poll,250);
-  gameViewCleanup=()=>{clearInterval(poller);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stopGame);};
+  for(const type of ['pointerdown','keydown','wheel'])window.addEventListener(type,activity);
+  gameViewCleanup=()=>{clearInterval(poller);for(const type of ['pointerdown','keydown','wheel'])window.removeEventListener(type,activity);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stopGame);};
   gameRoot = h("div",{class:"stack",style:"gap:16px"},
     h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Laboratorium 1 · zhakuj panel hamowni"), h("h1",null,"Cyberhamownia")),
     h("p",null,'Jesteście zespołem audytującym oprogramowanie stanowiska HX-1. Macie udokumentować trzy błędy: zmianę sterownika bez uprawnień, fałszywy raport i rolę nadaną przez przeglądarkę.'),
@@ -2884,8 +2893,28 @@ function renderVulnerableGame(){
 
 /* ===================== ROUTER ===================== */
 const route = () => (location.hash||"").replace("#","");
+/* Ćwiczenia w sali same wracają do początku: przy każdym wejściu na stronę i po 10 min bezczynności.
+   Dzięki temu następna drużyna nie zastaje cudzych ustawień, nawet gdy ktoś zapomni kliknąć reset. */
+const EXERCISE_IDLE_MS = 600000;
+let lastRoute = null, exerciseIdle = null;
+function exerciseActivity(){
+  clearTimeout(exerciseIdle);
+  const r = route(); if (r !== 'skarbiec' && r !== 'siem') return;
+  exerciseIdle = setTimeout(()=>{
+    if (route() !== r) return;
+    if (r === 'skarbiec'){ vaultFresh(); vaultRoot = null; renderVault(); } else { siemFresh(); siemRoot = null; renderSiem(); }
+    app.prepend(h('div',{class:'msg',role:'status'},'Ćwiczenie zresetowało się samo po 10 minutach bezczynności. Nowa drużyna zaczyna od początku.'));
+  }, EXERCISE_IDLE_MS);
+}
+for (const type of ['pointerdown','keydown','input','wheel']) window.addEventListener(type, exerciseActivity, {passive:true});
 function render(){
   const r = route();
+  if (r !== lastRoute){
+    lastRoute = r;
+    if (r === 'skarbiec') vaultFresh();
+    if (r === 'siem') siemFresh();
+    exerciseActivity();
+  }
   watchTeams(r === "ekran" || (r === "admin" && S.isAdmin));
   if (r !== "ekran") clearInterval(clockTimer);
   if (r !== "skarbiec"){ clearInterval(vaultTimer); vaultRoot = null; }

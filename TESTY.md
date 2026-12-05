@@ -4,6 +4,7 @@
 
 ### Cyberhamownia HX-1: audyt zamiast rekordów — 29.11.2026
 
+- 05.12.2026 (auto-reset): `npm test` **71/71**. Otwarcie `/#gra` ustawia `rola=mechanik` przed zbudowaniem ramki; hamownia po 10 min bez aktywności (kliknięcia, klawisze, zmiany `gra` i roli) wraca do początku, a świeża nie resetuje się w kółko. Skarbiec i SIEM mają świeży stan przy wejściu na stronę, odświeżenie w trakcie nie kasuje pracy, a po 10 min bezczynności resetują się z komunikatem.
 - 05.12.2026 (jedna sala): `npm test` **68/68**, reguły **54/54**. Bez sal przy stacjach i bez godziny końca gry: reguły przyjmują zapisy w etapie Gra główna niezależnie od dawnego `mainEndsAt`, konfiguracja zapisuje się bez niego, `#ekran` nie odlicza czasu. Laby 1–2 linkują do `#gra` / `#skarbiec`, zadanie SIEM do `#siem` (nowa karta); lab 4 wrócił do NFC: kopia przykładana do telefonu prowadzącego z `#drzwi`, bez linku do czytnika w terminalu.
 - 02.12.2026 (QR i karty RFID): `npm test` **68/68**. `#ekran` pokazuje kod QR (`/qr-gra.svg`, ten sam co na plakacie) i adres operacja-biegun.web.app. Stacja 4: karta RFID 125 kHz, opis „125 kHz RFID → Read → Save → Emulate” i komunikat, że flagę podaje prowadzący słownie po sprawdzeniu kopii; objaśnienie po fladze mówi o karcie 125 kHz bez szyfrowania.
 - 02.12.2026: `npm test` **67/67**. Terminal ucznia nie czyta rankingu (brak `rankingCard`/`loadPub`); jedyne zapytanie o `leaderboard` to nasłuch `#ekran` i panelu organizatora.

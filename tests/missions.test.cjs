@@ -480,3 +480,23 @@ test('#ekran: kod QR i adres strony do dołączenia',()=>{
   assert.match(h.app.textContent,/operacja-biegun\.web\.app/);assert.match(h.app.textContent,/Dołącz do gry/);
   const img=h.elements().find(e=>e.tagName==='IMG');assert.equal(img.attrs.src,'/qr-gra.svg');assert.ok(require('node:fs').existsSync('public/qr-gra.svg'));h.clean();
 });
+test('auto-reset: otwarcie hamowni zawsze zaczyna od roli mechanika',()=>{
+  const h=harness();const src=h.run('renderGame.toString()');
+  const reset=src.indexOf("ls.set('rola','mechanik')"),build=src.indexOf('readGameRole()');
+  assert.ok(reset>0&&reset<build,'rola resetowana przed zbudowaniem ramki');
+});
+test('auto-reset: hamownia po 10 min bezczynności wraca do początku; nietknięta nie resetuje się w kółko',()=>{
+  const h=dynoGame();h.finish();h.advance(h.run('DYNO.idleMs')+1000);h.poll();
+  assert.equal(h.hasFrame(),false,'świeża hamownia nie startuje nowego pomiaru');assert.ok(!/zresetowała się sama/.test(h.app.textContent));
+  h.run('window.gra.doladowanie=1.2');h.poll();h.finish();h.poll();assert.match(h.app.textContent,/Naruszenia: 1\/3/);
+  h.advance(h.run('DYNO.idleMs')-5000);h.poll();assert.match(h.app.textContent,/Naruszenia: 1\/3/,'przed upływem czasu bez resetu');
+  h.advance(10000);h.poll();assert.match(h.app.textContent,/Naruszenia: 0\/3/);assert.match(h.app.textContent,/zresetowała się sama po 10 minutach/);
+  assert.equal(h.run('window.gra.doladowanie'),0.6);assert.equal(h.context.roleNow,'mechanik');h.run('stopGame()');
+});
+test('auto-reset: skarbiec i SIEM świeże przy wejściu na stronę i po bezczynności',()=>{
+  const h=harness();h.app.contains=()=>true;let idle=null;h.context.setTimeout=fn=>{idle=fn;return 9;};h.context.clearTimeout=()=>{};h.context.setInterval=()=>1;h.context.clearInterval=()=>{};
+  h.run('SV.fails=4;SV.query="user:admin";location.hash="#siem";render()');assert.equal(h.run('SV.fails'),0);assert.equal(h.run('SV.query'),'');
+  h.run('SV.fails=2;render()');assert.equal(h.run('SV.fails'),2,'odświeżenie w trakcie nie kasuje pracy');
+  assert.ok(idle);idle();assert.equal(h.run('SV.fails'),0);assert.match(h.app.textContent,/zresetowało się samo po 10 minutach/);
+  h.run('VS.fails=3;VS.done=true;location.hash="#skarbiec";render()');assert.equal(h.run('VS.fails'),0);assert.equal(h.run('VS.done'),false);
+});

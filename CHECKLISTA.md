@@ -27,7 +27,7 @@ Tylko to, co trzeba zrobić przed wydarzeniem, w jego trakcie i po nim. Szczegó
 - [ ] Drużyny przechodzą stacje w jednej sali; prowadzący pilnują czasu i od razu dają podpowiedzi.
 - [ ] Na koniec tury: wynik szkoły na `#ekran`, dyplomy.
 - [ ] Przed kolejną klasą: „Zakończ sesję na tym komputerze”, potwierdzenie, sprawdzone ostrzeżenia, zamknięte wszystkie karty stanowiska. Sam reset ćwiczenia nie wylogowuje terminala.
-- [ ] W 10-minutowej przerwie: osobno reset ćwiczeń (`/#gra`, `/#skarbiec`, `/#siem`), kontrola wylogowania stanowisk, usunięte kopie karty z Flippera.
+- [ ] W 10-minutowej przerwie: kontrola wylogowania stanowisk i usunięte kopie karty z Flippera. Ćwiczenia (`/#gra`, `/#skarbiec`, `/#siem`) resetują się same przy otwarciu i po 10 min bezczynności; ręczny reset tylko, gdy kolejna drużyna siada od razu.
 - [ ] W `#admin` → „Sprawdź zaliczenia” (kolejne klasy mogą usłyszeć flagi od poprzednich).
 - [ ] Etapu nie zmieniamy między klasami — ma zostać „Gra główna”.
 
