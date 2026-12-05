@@ -1,10 +1,27 @@
 # Scenariusze czterech stacji — dla prowadzących
 
-**Cztery szkoły, dwie sale po ok. 15 komputerów, klasy po kolei — każda na ok. 45 minut.** Sala 1: stacje 1 i 2. Sala 2: stacje 3 i 4. Na telewizorze lub projektorze `/#ekran`.
-**Prowadzący:** Sala 1 — dwie osoby; Sala 2 — dwie lub trzy (SOC + kącik stacji 4); do tego koordynator. Plan tury jednej klasy: [README](README.md#jak-wygląda-wydarzenie).
-W każdej sali jest naraz połowa klasy, zwykle 4–5 drużyn 3–4-osobowych (ok. 15 osób). **Każda stacja trwa orientacyjnie 9 minut**. Blok sali: 1 minuta wstępu + 2 × 9 minut + 1 minuta podsumowania = 20 minut. Potem 3 minuty zmiany sal, drugi blok 20 minut i 2 minuty zakończenia: razem 45 minut. Prowadzący od razu dają podpowiedzi. Zabawa bez oceniania: pomagamy dojść do końca; czas nie blokuje formularza flagi.
-Drużyna dostaje flagę na stronie stacji i sama wpisuje ją w odpowiednim labie. Nie czeka na akceptację prowadzącego. `#admin → Prowadź` pozostaje opcją pomocy i awaryjnego zaliczenia.
+**Cztery szkoły, jedna sala z komputerami, klasy po kolei — każda na ok. 45 minut.** Wszystkie cztery stacje są w tej samej sali, na telewizorze lub projektorze `/#ekran`. Linki w labach 1 i 2 oraz w zadaniu SIEM otwierają ćwiczenia w nowej karcie, więc drużyny nie zmieniają miejsc.
+**Prowadzący:** po jednej osobie przy stacjach 1–3, przy stacji 4 jedna lub dwie osoby chodzące z Flipperem i telefonem-czytnikiem, do tego koordynator. Plan tury jednej klasy: [README](README.md#jak-wygląda-wydarzenie).
+**Każda stacja trwa orientacyjnie 9 minut**; drużyny przechodzą je w swoim tempie, a gdy chcą zrobić stację 4, podnoszą rękę i prowadzący podchodzi do nich z Flipperem. Prowadzący od razu dają podpowiedzi. Zabawa bez oceniania: pomagamy dojść do końca; czas nie blokuje formularza flagi.
+Drużyna dostaje flagę na stronie stacji (w labie 4: na telefonie prowadzącego) i sama wpisuje ją w odpowiednim labie. Nie czeka na akceptację prowadzącego. `#admin → Prowadź` pozostaje opcją pomocy i awaryjnego zaliczenia.
 Każda stacja daje **100 punktów oficjalnych**, maks. 400. Zadania poboczne to oddzielne punkty edukacyjne.
+
+## Wstęp dla klasy — co powiedzieć (ok. 2 minuty)
+
+Mówi koordynator, zanim klasa usiądzie przy komputerach. Na telewizorze jest `#ekran` z kodem QR i adresem **operacja-biegun.web.app**.
+
+1. **Fabuła:** „W nocy Grinch włamał się do systemu, który rozdziela prezenty. Jesteście zespołem reagowania na incydenty. Macie 4 laboratoria; każde daje fragment klucza i 100 punktów dla waszej szkoły”.
+2. **Drużyny po 3–4 osoby.** Jedna osoba skanuje QR i wybiera „Zakładam drużynę” (nazwa, szkoła, pseudonim). Pozostali wybierają „Mam kod drużyny” i wpisują 6-znakowy kod z jej ekranu.
+3. **Każdy dołącza na swoim telefonie, także jeśli siedzicie razem przy jednym komputerze.** Telefon to wasz terminal: zadania, postęp i wpisywanie flag. Postęp drużyny widać na wszystkich telefonach naraz.
+4. **Komputer służy do ćwiczeń** (hamownia, skarbiec, SIEM — do części z nich potrzebny jest klawisz F12). Połączcie go z drużyną: na komputerze „Wspólny komputer” → „Sparuj dodatkowy komputer”, a na telefonie w karcie „Dodaj komputer” wpiszcie 8-znakowy kod z komputera i potwierdźcie „Tak, sparuj ten komputer”. Komputer nie zajmuje miejsca w drużynie, a linki z labów otworzą na nim ćwiczenia w nowej karcie. Awaryjnie wpiszcie adres ćwiczenia ręcznie: `operacja-biegun.web.app/#gra`, `/#skarbiec`, `/#siem`.
+5. **Kto nie ma telefonu:** dołącza na komputerze („Wspólny komputer” → kod drużyny i pseudonim). Przed odejściem od komputera klikacie „Zakończ sesję na tym komputerze”.
+6. **Jak zdobyć punkty:** otwórzcie lab w terminalu, zróbcie ćwiczenie, a na końcu pojawi się flaga. Wpiszcie ją w tym samym labie i kliknijcie „Zalicz lab”. W labie 4 kopiujecie kartę elfa Flipperem razem z prowadzącym, a flaga pojawi się na jego telefonie.
+7. **Kolejność dowolna**, ok. 9 minut na lab. Kiedy chcecie zrobić lab 4, podnieście rękę — podejdziemy do was z Flipperem.
+8. **Pomoc jest częścią gry:** przycisk 💡 Podpowiedź w każdym ćwiczeniu i prowadzący przy stacjach. Pytanie o pomoc nie odbiera punktów.
+9. **Dla szybkich:** zadania poboczne w terminalu dają punkty edukacyjne do tabeli „Hakerzy” na ekranie. Ranking szkół na ekranie to średnia punktów drużyn.
+10. **Zasady:** pseudonimy zamiast nazwisk, żadnych prawdziwych haseł ani danych. Wszystko w grze jest fikcyjne. To, co pokazujemy, robimy tylko tutaj — włamywanie się do cudzych systemów bez zgody jest przestępstwem. Kodu drużyny nie podajecie innym drużynom.
+
+Na koniec tury: „Za ok. 40 minut pokażemy wynik szkoły na ekranie i rozdamy dyplomy”.
 
 ## Wspólne zasady i rytm
 
@@ -12,20 +29,19 @@ Każda stacja daje **100 punktów oficjalnych**, maks. 400. Zadania poboczne to 
 2. Tylko sprzęt, karty, konta i fikcyjne dane koła. Nie odczytujemy prywatnych kart, nie podłączamy USB do komputerów uczniów, nie prosimy o prawdziwe hasła.
 3. Prowadzący obsługuje panel we własnym profilu przeglądarki. Terminal ucznia może działać na telefonie albo komputerze: bez telefonu wybierz „Wspólny komputer” i dołącz kodem/pseudonimem (1 miejsce). Dodatkowy komputer sparuj jednorazowym kodem, zatwierdzanym na urządzeniu członka drużyny (bez dodatkowego miejsca). Ćwiczenie `#gra` pozostaje odizolowane.
 4. Po zadaniu drużyna przepisuje flagę do swojego terminala: Laboratoria → numer stacji. Nie pokazuj na rzutniku kodów dołączania do drużyn ani panelu z prywatnymi danymi.
-5. Zwykłe zapisy wymagają etapu Gra główna i niewygasłego deadline. Przy awarii prowadzący używa jawnego trybu awaryjnego z uzasadnieniem. Flagi są jawnymi rekwizytami, nie sekretami kont.
+5. Zwykłe zapisy wymagają etapu Gra główna (godziny końca gry nie ma). Przy awarii prowadzący używa jawnego trybu awaryjnego z uzasadnieniem. Flagi są jawnymi rekwizytami, nie sekretami kont.
 
-Blok w jednej sali trwa ok. 20 minut i obejmuje dwie stacje:
+Proponowany rytm tury w jednej sali:
 
-| Minuty bloku | Sala 1 (stacje 1 i 2) | Sala 2 (stacje 3 i 4) |
-|---|---|---|
-| 0–1 | Jedno zdanie fabuły i zasady | Jedno zdanie fabuły i zasady |
-| 1–10 | Stacja 1: prowadzący pokazuje poziom 1 na jednym komputerze, drużyny robią poziomy 2–3 same | Stacja 4 jako wspólny pokaz: kopia karty RFID elfa Flipperem z pomocą prowadzącego, prowadzący sprawdza kopię i podaje flagę słownie |
-| 10–19 | Stacja 2: skarbiec, porównywanie ustawień i kolejne próby w symulatorze | Stacja 3: mail, portal, logi, SIEM i reakcja; równolegle na urządzeniach lub kolejno na komputerze z pomocą |
-| 19–20 | Sprawdzenie flag, jeden wniosek obronny | Sprawdzenie flag, jeden wniosek obronny |
+| Minuty | Co się dzieje |
+|---|---|
+| 0–2 | Jedno zdanie fabuły i zasady |
+| 2–40 | Drużyny przechodzą stacje 1–4 po ok. 9 minut; na stację 4 podnoszą rękę, a prowadzący podchodzi z Flipperem, kartą i telefonem-czytnikiem |
+| 40–45 | Sprawdzenie flag, jeden wniosek obronny, wynik na `#ekran` |
 
-Jeśli czas się kończy: flagę można wpisać później na własnym terminalu (termin obejmuje ostatnią klasę), a dodatki skarbca i zadania poboczne są dla chętnych po turze. Na wspólnym komputerze wpisz flagi przed zakończeniem sesji.
+Jeśli czas się kończy: flagę można wpisać później na własnym terminalu (do etapu „Wydarzenie zakończone”), a dodatki skarbca i zadania poboczne są dla chętnych po turze. Na wspólnym komputerze wpisz flagi przed zakończeniem sesji.
 
-**Przed zmianą sal i przed kolejną klasą:** na terminalu wspólnego komputera wróć do `/` → „Zakończ sesję na tym komputerze” → potwierdź. Podstawowy terminal zwalnia miejsce, sparowany odłącza tylko komputer; wynik drużyny zostaje. Przy ostrzeżeniu o braku potwierdzenia sprawdź dostęp/licznik z uczestnikiem lub organizatorem. Samo zamknięcie karty nie potwierdza odłączenia na serwerze. Osobno resetuj ćwiczenia: w Sali 1 „Nowa drużyna (reset hamowni)” w `/#gra` (także `rola=mechanik`) i „Nowa drużyna (reset)” w `/#skarbiec`; w Sali 2 „Nowa drużyna (reset)” w `/#siem`. Reset ćwiczenia nie wylogowuje terminala. W 10-minutowej przerwie sprawdź wszystkie stanowiska.
+**Przed kolejną klasą:** na terminalu wspólnego komputera wróć do `/` → „Zakończ sesję na tym komputerze” → potwierdź. Podstawowy terminal zwalnia miejsce, sparowany odłącza tylko komputer; wynik drużyny zostaje. Przy ostrzeżeniu o braku potwierdzenia sprawdź dostęp/licznik z uczestnikiem lub organizatorem. Samo zamknięcie karty nie potwierdza odłączenia na serwerze. Osobno resetuj ćwiczenia: „Nowa drużyna (reset hamowni)” w `/#gra` (także `rola=mechanik`), „Nowa drużyna (reset)” w `/#skarbiec` i w `/#siem`. Reset ćwiczenia nie wylogowuje terminala. W 10-minutowej przerwie sprawdź wszystkie stanowiska.
 
 ## 1 · Cyberhamownia — nie ufaj przeglądarce
 
@@ -102,31 +118,30 @@ Przed reakcją nie pojawia się flaga. Po potwierdzeniu czterech zadań i reakcj
 **Plan B:** komputer drużyny nie działa → drużyna siada przy innym komputerze w Sali 2 albo prowadzący otwiera `/#siem` na swoim laptopie lub telefonie i prowadzi drużynę przez zapytania. SIEM po wczytaniu działa bez sieci (dane są w stronie). **Offline:** wcześniej wczytane treści lub wydruki. Zaliczenie flagą dopiero online; po upływie terminu prowadzący może użyć uzasadnionego trybu awaryjnego.
 **Reset:** postęp pozostaje przy drużynie. Na wspólnym komputerze zakończ sesję przed przekazaniem stanowiska; nowa sesja nie dziedziczy SOC. Na własnym urządzeniu nie czyść danych przeglądarki ucznia — zmieni to anonimowe konto.
 
-## 4 · Biuro Grincha — kopiowanie karty RFID
+## 4 · Biuro Grincha — kopiowanie karty NFC
 
-**Pokaz w Sali 2, 2 osoby:** przy turze 45-minutowej stacja 4 jest **wspólnym pokazem dla całej grupy (ok. 9 minut)**, a nie zadaniem każdej drużyny osobno. Uczniowie od razu wiedzą, co robić: skopiować jedyną kartę RFID elfa i pokazać działającą kopię. Prowadzący pomaga przy Flipperze, sprawdza kopię i **podaje flagę słownie**. Nie ma szukania właściciela karty, etui ani czytnika na telefonie. BadUSB tylko, jeśli zostanie czas.
+**Na podniesioną rękę, 1–2 osoby:** uczniowie od razu wiedzą, co robić: skopiować jedyną kartę elfa i otworzyć nią drzwi. Gdy drużyna podnosi rękę, prowadzący podchodzi do jej stanowiska z Flipperem, kartą koła i telefonem z czytnikiem `#drzwi`. Przy kilku podniesionych rękach przydaje się druga osoba (jedna przy Flipperze, druga z telefonem). Drużyna przykłada Flippera z kopią do telefonu, a po „DOSTĘP PRZYZNANY” widzi na nim flagę. Nie ma szukania właściciela karty ani etui. BadUSB tylko, jeśli zostanie czas.
 
-**Sprzęt:** dwa Flippery Zero (jeden do kopiowania, drugi jako „czytnik” prowadzącego) albo Flipper i dowolny czytnik 125 kHz, jedna karta koła RFID 125 kHz (np. EM4100) opisana „Karta elfa”, kartka z numerem tej karty (do porównania). Do pokazu BadUSB: własny laptop Windows i `stacja4-badusb/operacja-biegun.txt` w Flipperze.
+**Sprzęt:** Flipper Zero, jedna karta koła NFC NTAG215 (NDEF) z tekstem „Karta elfa”, telefon prowadzącego z Androidem, Chrome i NFC (plus ładowarka). Do pokazu BadUSB: własny laptop Windows i `stacja4-badusb/operacja-biegun.txt` w Flipperze.
 
-**Ważna granica pokazu:** pokazujemy karty 125 kHz, które wysyłają stały numer bez żadnego szyfrowania. Nie wszystkie karty da się tak skopiować; nowoczesne karty 13,56 MHz z kryptograficznym uwierzytelnieniem są inne. Po wpisaniu flagi terminal drużyny zamiast fabuły pokazuje objaśnienie: dlaczego kopia zadziałała (jawny numer, brak szyfrowania), jak działa wyzwanie i odpowiedź w nowoczesnej karcie (np. MIFARE DESFire EV2/EV3, karta w telefonie), tabelę porównania i pułapki (karty 125 kHz w blokach i szkołach, złamane MIFARE Classic, czytnik sprawdzający tylko numer, jednorazowy kod karty płatniczej).
+**Ważna granica pokazu:** demonstrujemy proste czytniki podejmujące decyzję na podstawie UID. Nie wszystkie karty NFC można tak skopiować; nowoczesne systemy z kryptograficznym uwierzytelnieniem są inne. Po wpisaniu flagi terminal drużyny zamiast fabuły pokazuje objaśnienie: dlaczego kopia zadziałała (jawny UID), jak działa wyzwanie i odpowiedź w nowoczesnej karcie (np. MIFARE DESFire EV2/EV3, karta w telefonie), tabelę porównania i pułapki (złamane MIFARE Classic, czytnik sprawdzający tylko UID, jednorazowy kod karty płatniczej). Emulację Flippera na czytniku Web NFC trzeba sprawdzić na docelowym telefonie.
 
 ### Przygotowanie przed grupą
 
-1. Odczytaj kartę koła drugim Flipperem (**125 kHz RFID → Read**) i zapisz jej numer na kartce. To wzór do porównania.
-2. Zrób próbę: skopiuj kartę pierwszym Flipperem, uruchom **Emulate** i odczytaj emulację drugim. Numery muszą się zgadzać.
-3. Flaga labu 4 to **`KARTA6P`**. Prowadzący zna ją na pamięć albo ma na kartce, której nie pokazuje uczniom.
+1. Prowadzący na **własnym Androidzie z Chrome** (Web NFC działa tylko tam, na iPhonie nie) loguje się w `#admin`, otwiera `#drzwi`, uruchamia czytnik i zezwala na NFC.
+2. W ustawieniach czytnika klika „Zapisz kartę elfa” i przykłada wyłącznie kartę koła. Nie ma pola PIN ani przycisku „udawaj kartę”.
+3. Próba: oryginał i kopia z Flippera dają „DOSTĘP PRZYZNANY” i flagę labu 4. Sam odczyt nie zapisuje punktów — drużyna wpisuje flagę w terminalu.
+4. Miejsce anteny NFC w telefonie (zwykle środek tylnej ścianki) warto oznaczyć naklejką. Telefon zostaje w rękach prowadzącego, który chodzi z nim po sali, więc nie trzeba kiosku ani przypinania aplikacji. Ekran telefonu nie może się wygaszać w trakcie (czytnik prosi o blokadę wygaszania).
 
 ### Przebieg
 
-- **0–1:** zadanie wprost: „Skopiujcie kartę RFID elfa i pokażcie działającą kopię”. Jest tylko jedna karta.
-- **1–4:** prowadzący pokazuje i pomaga: Flipper **125 kHz RFID → Read** (karta płasko na środku tyłu Flippera) → **Save** → **Saved → Emulate**. **Nigdy nie proponujemy próby prywatnymi kartami uczniów**, nawet bez kopiowania.
-- **4–7:** drużyna przykłada emulującego Flippera do czytnika prowadzącego (drugi Flipper na **125 kHz RFID → Read**). Prowadzący porównuje numer z kartką i przy zgodności **mówi flagę na głos**. Drużyna wpisuje ją w labie 4.
-- **7–9:** wspólnie czytają objaśnienie, które terminal pokazuje po zaliczeniu: karta 125 kHz to jawny numer, a nowoczesna karta odpowiada na wyzwanie tajnym kluczem. BadUSB tylko przy zapasie czasu, na własnym laptopie prowadzącego.
+- **0–1:** zadanie wprost: „Skopiujcie kartę elfa i otwórzcie nią drzwi”. Jest tylko jedna karta, bez etui.
+- **1–4:** pomocnik pokazuje i pomaga: Flipper **NFC → Read → Save → Saved → Emulate**. **Nigdy nie proponujemy próby prywatnymi kartami uczniów**, nawet bez kopiowania.
+- **4–7:** drużyna przykłada emulującego Flippera do telefonu prowadzącego przy swoim stanowisku, widzi flagę i wpisuje ją w labie 4.
+- **7–9:** drużyna czyta objaśnienie, które terminal pokazuje po zaliczeniu: UID to jawny numer, a nowoczesna karta odpowiada na wyzwanie tajnym kluczem. BadUSB tylko przy zapasie czasu, na własnym laptopie prowadzącego.
 
-**Plan B:** emulacja nie działa → pokaż zapisany odczyt na ekranie Flippera i przyjmij go jako dowód. Nie ma drugiego Flippera → prowadzący sprawdza ekran emulacji (numer karty) i porównuje go z kartką. W ostateczności prowadzący zalicza stację awaryjnie z przyczyną. BadUSB nie działa → przeczytaj nieszkodliwy skrypt z rzutnika.
-Po grupie usuń kopie **własnej karty koła** z Flipperów uczestników pokazu i zabierz kartkę z flagą. Żadnych prywatnych kart ani urządzeń uczniów.
-
-**Czytnik `#drzwi` (opcjonalnie, tylko karty NFC 13,56 MHz).** Strona `#drzwi` nadal działa jako automatyczny czytnik Web NFC (Chrome na Androidzie, po logowaniu w `#admin`). Kart RFID 125 kHz nie odczyta, więc przy obecnym wariancie nie jest potrzebna.
+**Plan B:** emulacja nie działa → przyłóż oryginał karty koła. Web NFC nie działa → drugi Flipper (NFC → Read) albo aplikacja do odczytu NFC pokazuje UID kopii, prowadzący porównuje go z UID karty zapisanym na kartce i pokazuje flagę labu 4 z kartki. W ostateczności awaryjne zaliczenie z przyczyną. BadUSB nie działa → przeczytaj nieszkodliwy skrypt z rzutnika.
+Po grupie usuń kopie **własnej karty koła** z Flippera. Żadnych prywatnych kart ani urządzeń uczniów.
 
 **BadUSB — jak to działa i jak uprościć.**
 - Flipper Zero ma wbudowaną aplikację **Bad USB**. Po podłączeniu kablem USB-C komputer widzi go jako **zwykłą klawiaturę** (urządzenie HID), nie jako pendrive. Nie trzeba niczego przerabiać ani udawać pendrive'a: skrypt `stacja4-badusb/operacja-biegun.txt` w folderze `badusb/` na karcie SD wystarczy.
@@ -136,7 +151,7 @@ Po grupie usuń kopie **własnej karty koła** z Flipperów uczestników pokazu 
 
 ## Dodatkowe pokazy (opcjonalne)
 
-Fajne uzupełnienie w Sali 2 dla drużyn czekających na kącik stacji 4, przy `#ekran` na koniec tury albo dla drużyn, które skończą przed czasem. Bez punktów i bez aplikacji — liczy się zabawa i rozmowa o obronie. Prowadzi je członek koła ze swoim sprzętem.
+Fajne uzupełnienie w sali dla drużyn czekających na prowadzącego z Flipperem, przy `#ekran` na koniec tury albo dla drużyn, które skończą przed czasem. Bez punktów i bez aplikacji — liczy się zabawa i rozmowa o obronie. Prowadzi je członek koła ze swoim sprzętem.
 
 ### Pilot Grincha — przejmowanie pilota (Sub-GHz)
 
@@ -174,8 +189,8 @@ Cztery stacje wystarczą, zadania poboczne są dodatkiem. Na koniec tury każdej
 | 1 | Komputery w Sali 1 (ok. 15) z przeglądarką |
 | 2 | Te same komputery w Sali 1 z symulatorem skarbca; bez podpowiedzi po sali |
 | 3 | Terminale na telefonach lub komputerach, komputery w Sali 2 (ok. 15) z `/#siem`, wydruki awaryjne |
-| 4 | Dwa Flippery Zero (kopiowanie i czytnik prowadzącego), jedna karta koła RFID 125 kHz, kartka z jej numerem, opcjonalnie laptop Windows z bezpiecznym skryptem BadUSB |
+| 4 | Flipper, jedna karta koła NTAG215 NDEF, telefon prowadzącego z Androidem, Chrome i NFC + ładowarka, opcjonalnie laptop Windows z bezpiecznym skryptem BadUSB |
 | Pokazy dodatkowe | Flipper + własny pilot 433 MHz z odbiornikiem (opcjonalnie pilot rolling code), przezroczyste kłódki treningowe, tanie kłódki koła, napinacze i wytrychy |
-| Wspólne | 4–5 prowadzących (Sala 1: 2, Sala 2: 2–3) + koordynator, telewizor lub projektor z `/#ekran`, dyplomy uczestnictwa, przedłużacze, dostęp do internetu, plakaty, plan sal, zegar; konta organizatorów tylko na nadzorowanych urządzeniach |
+| Wspólne | 5 prowadzących (stacje 1–3 po jednej osobie, stacja 4 jedna lub dwie) + koordynator, telewizor lub projektor z `/#ekran`, dyplomy uczestnictwa, przedłużacze, dostęp do internetu, plakaty, plan sal, zegar; konta organizatorów tylko na nadzorowanych urządzeniach |
 
 Przed wydarzeniem wykonaj [CHECKLISTA.md](CHECKLISTA.md). Konfiguracja i migracja: [INSTRUKCJA.md](INSTRUKCJA.md).

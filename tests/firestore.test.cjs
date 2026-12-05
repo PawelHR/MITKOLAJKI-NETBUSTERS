@@ -106,9 +106,9 @@ test('nowa konsola SOC nie odbiera wcześniej potwierdzonej reakcji',async()=>{
   const r=doc(db('alice'),'teams',id);await assertSucceeds(updateDoc(r,{'soc.triage':true}));
   assert.equal((await getDoc(r)).data().soc.resp,true);
 });
-test('etapy i czas serwera blokują dopisywanie po grze',async()=>{
+test('etapy blokują dopisywanie po grze; dawna godzina końca nie ma znaczenia',async()=>{
   for(const p of ['break','ended']) {await phase(p);await assertFails(updateDoc(doc(db('alice'),'teams',id),{'side.p1':true}));}
-  await phase('main',true);await assertFails(updateDoc(doc(db('alice'),'teams',id),{'soc.mail':true}));
+  await phase('main',true);await assertSucceeds(updateDoc(doc(db('alice'),'teams',id),{'side.p1':true}));
 });
 async function award(emergency=false,reason=''){
   const d=db('org'),t={...team(),unlocked:{s1:true}},b=writeBatch(d);
@@ -220,9 +220,9 @@ test('brak podwójnego zaliczenia flagą oraz zakaz edycji/usunięcia audytu',as
   await assertSucceeds(flagBatch('alice','s1','FLAG_S1_TEST'));await assertFails(flagBatch('bob','s1','FLAG_S1_TEST'));
   await assertFails(deleteDoc(doc(db('alice'),'teams',id,'awards','s1')));
 });
-test('poprawna flaga nie omija etapów i czasu serwera',async()=>{
+test('poprawna flaga nie omija etapów; dawna godzina końca jej nie blokuje',async()=>{
   for(const p of ['break','ended']){await phase(p);await assertFails(flagBatch('alice','s1','FLAG_S1_TEST'));}
-  await phase('main',true);await assertFails(flagBatch('alice','s1','FLAG_S1_TEST'));
+  await phase('main',true);await assertSucceeds(flagBatch('alice','s1','FLAG_S1_TEST'));
 });
 test('flagi w bazie nie są odczytywalne ani listowalne przez klientów, także admina',async()=>{
   for(const uid of [null,'alice','eve','org']){await assertFails(getDoc(doc(db(uid),'stationFlags/s1')));await assertFails(getDocs(collection(db(uid),'stationFlags')));}
@@ -294,6 +294,7 @@ test('bez etapu rejestracji: drużyny i osoby dochodzą w grze i w przerwie, nie
   await phase('ended');await assertFails(create('e1','END2','ENDK23'));
   await assertFails(setDoc(doc(db('org'),'config/main'),{phase:'registration',mainEndsAt:Timestamp.now()}));
   await assertSucceeds(setDoc(doc(db('org'),'config/main'),{phase:'main',mainEndsAt:Timestamp.now()}));
+  await assertSucceeds(setDoc(doc(db('org'),'config/main'),{phase:'main',schools:['A','B','C','D']}),'konfiguracja bez godziny końca');
 });
 test('tabela hakerów: publiczne statusy zadań pobocznych tylko zgodne z drużyną; p10 aktywne, p9 nie',async()=>{
   const d=db('alice'),side=(t,lb)=>{const b=writeBatch(d);b.update(doc(d,'teams',id),t);b.update(doc(d,'leaderboard',id),{...lb,updatedAt:serverTimestamp()});return b.commit();};

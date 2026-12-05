@@ -248,6 +248,8 @@ let bootStarted=false;
 
 /* ===================== DANE GRY ===================== */
 const STATION_PTS = 100;
+// Strony ćwiczeń otwierane z labu (jedna sala). Czytnik #drzwi ma tylko prowadzący.
+const STATION_PAGES = { s1:['gra','Otwórz Cyberhamownię'], s2:['skarbiec','Otwórz skarbiec'] };
 const STATION_MINUTES = 9; // blok 20 min: 1 min wstępu + 2 × 9 min + 1 min podsumowania
 const STATIONS = [
   { id:"s1", nr:1, name:"Cyberhamownia", topic:"DevTools: nie ufaj przeglądarce", frag:"SANIE",
@@ -262,10 +264,10 @@ const STATIONS = [
     intro:'Rozpocznijcie śledztwo, zbadajcie skrzynkę księgowej, portal i logi. W czwartym zadaniu przeszukajcie North Pole SIEM na komputerze stacji i wpiszcie PIN zgłoszonego incydentu. Potem osobno ułóżcie reakcję. Dopiero wtedy dostaniecie flagę labu.',
     story:"Mail przyszedł z podrobionym adresem do odpowiedzi, portal pokazywał cudze listy po zmianie numeru w adresie, a w logach widać, że Grinch zgadywał hasło admina przez 7 minut. Trzeci fragment klucza odzyskany.",
     tips:["Zanim klikniecie, sprawdźcie, kto naprawdę pisze i dokąd prowadzi link.","„Pilne!” i „do 17:00” to presja, która ma wyłączyć myślenie. Prośbę o pieniądze potwierdzajcie telefonicznie.","Jeśli po zmianie numeru w adresie widać cudze dane, to błąd strony. Zgłoście go, nie wykorzystujcie.","Setki nieudanych logowań z jednego adresu to atak. Dlatego konta blokują się po kilku próbach, a hasło admina musi być długie."] },
-  { id:"s4", nr:4, name:"Biuro Grincha", topic:"Kopiowanie kart RFID i Flipper Zero", frag:"RENIFER", spokenFlag:true,
-    intro:'Skopiujcie kartę RFID elfa. Prowadzący pomoże: Flipper Zero → 125 kHz RFID → Read → Save → Emulate. Pokażcie prowadzącemu działającą kopię. Gdy ją sprawdzi, poda wam flagę słownie — wpiszcie ją tutaj. Używamy tylko karty koła, nigdy prywatnych kart.',
-    story:"Kopia karty RFID elfa zadziałała, bo czytnik sprawdzał tylko jej numer. Ostatni fragment klucza jest wasz.",
-    tips:["Karty RFID 125 kHz wysyłają stały numer bez szyfrowania i da się je skopiować w sekundę.","Bezpieczne karty potwierdzają tożsamość kryptograficznie, a czytnik musi to sprawdzać."] },
+  { id:"s4", nr:4, name:"Biuro Grincha", topic:"Kopiowanie kart NFC i Flipper Zero", frag:"RENIFER", reader:true,
+    intro:'Skopiujcie kartę elfa i otwórzcie nią drzwi. Podnieście rękę — prowadzący podejdzie z Flipperem, kartą i telefonem z czytnikiem. Razem: Flipper Zero → NFC → Read → Save → Emulate, a potem przykładacie Flippera z kopią do telefonu prowadzącego. Po „DOSTĘP PRZYZNANY” telefon pokaże flagę do wpisania tutaj. Używamy tylko karty koła, nigdy prywatnych kart.',
+    story:"Kopia karty elfa otworzyła drzwi, bo czytnik sprawdzał tylko jej numer. Ostatni fragment klucza jest wasz.",
+    tips:["Karty, które czytnik rozpoznaje tylko po numerze UID, da się skopiować w kilka sekund.","Bezpieczne karty potwierdzają tożsamość kryptograficznie, a czytnik musi to sprawdzać."] }
 ];
 const SIDE = [
   { id:"p1", name:"Prezent czy pułapka?", max:30, short:"Oceńcie 8 wiadomości. Trzeba trafić co najmniej 6." },
@@ -825,8 +827,7 @@ function renderHome(){
     header(),
     h('section',{class:'card'},h('div',{class:'spread'},h('h2',null,'Postęp misji'),h('span',{class:'pill gold'},got+'/4 · '+(PHASES[S.config.phase]||'Oczekiwanie'))),
       h('progress',{max:4,value:got,'aria-label':'Postęp głównej misji',style:'width:100%'}),
-      h('p',{class:'small'},S.config.central||'Centrala: odzyskajcie cztery fragmenty. Współpraca ma znaczenie.'),
-      h('p',{class:'muted small'},STATIONS.map(s=>s.nr+': '+(S.config.rooms?.[s.nr-1]||'sala do ustalenia')).join(' · '))),
+      h('p',{class:'small'},S.config.central||'Centrala: odzyskajcie cztery fragmenty. Współpraca ma znaczenie.')),
     S.notice ? h("div",{class:"msg good"},S.notice) : null,
     computerMode()?h('div',{class:'msg'},h('p',null,'Wspólny komputer: przed odejściem zakończ sesję. Sam reset gry lub zamknięcie karty nie potwierdza zwolnienia miejsca/odłączenia na serwerze.'),leaveBtn()):null,
     deviceCard(),
@@ -886,22 +887,24 @@ function renderStation(s){
   const nodes = [backBtn(), h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Laboratorium " + s.nr + " · " + s.topic), h("h1",null,s.name))];
   if (!done){
     nodes.push(h("p",null,s.intro));
-    nodes.push(h('p',{class:'muted small'},'Sala: '+(S.config.rooms?.[s.nr-1]||'zapytaj prowadzącego')));
     nodes.push(h('p',{class:'muted small'},'Orientacyjnie '+STATION_MINUTES+' min na stację. To wskazówka organizacyjna, nie limit zapisu flagi.'));
     if (s.hasTask) nodes.push(h("button",{class:"btn",onclick:()=>{view={type:"s3hub"};render();}},"🔎 Otwórz śledztwo"));
     // Strony stacji (#gra, #skarbiec, #siem, #drzwi) są tylko na sprzęcie w sali, nie w telefonie uczestnika.
-    if(!s.hasTask)nodes.push(h('p',{class:'msg'},s.spokenFlag?'Zadanie wykonujecie z prowadzącym. Flagę poda wam słownie, gdy sprawdzi kopię karty.':'Zadanie wykonujecie na sprzęcie w sali stacji. Flagę zobaczycie na jego ekranie.'));
+    // Wszystkie stacje są w jednej sali: link otwiera ćwiczenie w nowej karcie, terminal zostaje otwarty.
+    if(STATION_PAGES[s.id])nodes.push(h('a',{class:'btn',href:'#'+STATION_PAGES[s.id][0],target:'_blank',rel:'noopener'},STATION_PAGES[s.id][1]+' ↗'),
+      h('p',{class:'muted small'},'Ćwiczenie otworzy się w nowej karcie. Flagę zobaczycie na jego ekranie i wpiszecie tutaj.'));
+    if(s.reader)nodes.push(h('p',{class:'msg'},'✋ Podnieście rękę, gdy chcecie zrobić ten lab. Prowadzący podejdzie z Flipperem i telefonem. Flaga pojawi się na ekranie jego telefonu.'));
     const input=h('input',{id:'station-flag',class:'code',maxlength:40,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'Flaga ze stacji'});
     const error=h('div',{class:'msg err',hidden:true});
-    const active=S.config.phase==='main'&&S.config.mainEndsAt?.toMillis()>Date.now();
+    const active=S.config.phase==='main'; // klasy przychodzą po kolei: bez godziny końca, decyduje etap
     nodes.push(h('form',{class:'card',onsubmit:async e=>{
       e.preventDefault();const flag=norm(input.value);if(!/^[A-Z0-9_-]{4,40}$/.test(flag)){error.textContent='Wpisz flagę wyświetloną po zadaniu na tej stacji.';error.hidden=false;return;}
       const btn=e.submitter;if(btn)btn.disabled=true;
       try{await claimStation(s.id,flag);render();}
-      catch(ex){if(btn)btn.disabled=false;error.textContent=denied(ex)?'Serwer nie przyjął flagi. Sprawdź kod, numer labu oraz to, czy trwa gra główna i nie minął jej termin.':'Nie zapisano zaliczenia. Sprawdź połączenie i spróbuj ponownie.';error.hidden=false;}
+      catch(ex){if(btn)btn.disabled=false;error.textContent=denied(ex)?'Serwer nie przyjął flagi. Sprawdź kod, numer labu oraz to, czy trwa gra główna.':'Nie zapisano zaliczenia. Sprawdź połączenie i spróbuj ponownie.';error.hidden=false;}
     }},h('h2',null,'Zalicz lab flagą'),h('label',{for:'station-flag'},'Flaga / kod ze stacji',input),error,
       h('button',{class:'btn',type:'submit',disabled:!active},'Zalicz lab · +100 pkt'),
-      h('p',{class:'muted small'},active?'Nie trzeba czekać na prowadzącego. Zaliczenie potwierdza serwer.':'Flagi można zapisywać w etapie Gra główna przed końcem czasu. Etap i deadline ustawia organizator.')));
+      h('p',{class:'muted small'},active?'Nie trzeba czekać na prowadzącego. Zaliczenie potwierdza serwer.':'Flagi można zapisywać w etapie Gra główna. Etap ustawia organizator.')));
   } else {
     nodes.push(h("div",{class:"msg good"},"Fragment klucza odzyskany: ", h("b",{class:"mono"}, s.frag), " · +" + STATION_PTS + " pkt"));
     if (s.id === 's4') nodes.push(cardsExplained());
@@ -919,27 +922,26 @@ function cardsExplained(){
   const row=(a,b,c)=>h('tr',null,h('td',null,a),h('td',null,b),h('td',null,c));
   return [
     h('section',{class:'card'},h('h3',null,'Dlaczego kopia zadziałała?'),
-      h('p',null,'Karta elfa to zwykła karta RFID 125 kHz (np. typu EM4100). Nie ma żadnego szyfrowania: każdemu czytnikowi, także Flipperowi, wysyła ten sam stały numer.'),
-      h('p',null,'Czytnik sprawdza wyłącznie ten numer. Kopia z tym samym numerem wygląda dla niego dokładnie tak samo jak oryginał, a odczyt trwa sekundę.')),
+      h('p',null,'Karta elfa wysyła czytnikowi tylko swój numer seryjny, czyli UID. To nie jest tajemnica: każdy czytnik, także Flipper, odczyta go z kilku centymetrów.'),
+      h('p',null,'Czytnik w drzwiach sprawdzał wyłącznie ten numer. Kopia z tym samym UID wygląda dla niego dokładnie tak samo jak oryginał.')),
     h('section',{class:'card'},h('h3',null,'Nowoczesna karta: wyzwanie i odpowiedź'),
       h('ol',{class:'tips'},
         h('li',null,'Czytnik wysyła karcie losową liczbę, za każdym razem inną (wyzwanie).'),
         h('li',null,'Karta oblicza odpowiedź tajnym kluczem zapisanym w chipie.'),
         h('li',null,'Czytnik sprawdza odpowiedź. Klucz nigdy nie opuszcza karty.')),
-      h('p',null,'Flipper odczyta numer takiej karty, ale bez klucza nie poda poprawnej odpowiedzi. Nagranie starej odpowiedzi też nic nie da, bo następne wyzwanie będzie inne. Tak działają np. karty 13,56 MHz MIFARE DESFire EV2/EV3 i karty w portfelu telefonu.')),
+      h('p',null,'Flipper odczyta UID takiej karty, ale bez klucza nie poda poprawnej odpowiedzi. Nagranie starej odpowiedzi też nic nie da, bo następne wyzwanie będzie inne. Tak działają np. karty MIFARE DESFire EV2/EV3 i karty w portfelu telefonu.')),
     h('section',{class:'card'},h('h3',null,'Porównanie'),
       h('div',{class:'tablewrap'},h('table',null,
-        h('thead',null,h('tr',null,h('th',null,''),h('th',null,'Karta elfa (RFID 125 kHz)'),h('th',null,'Nowoczesna karta'))),
+        h('thead',null,h('tr',null,h('th',null,''),h('th',null,'Karta elfa (UID)'),h('th',null,'Nowoczesna karta'))),
         h('tbody',null,
-          row('Co sprawdza czytnik','sam numer karty','odpowiedź obliczoną tajnym kluczem'),
+          row('Co sprawdza czytnik','sam numer UID','odpowiedź obliczoną tajnym kluczem'),
           row('Czy jest tajemnica','nie, numer jest jawny','tak, klucz zamknięty w chipie'),
           row('Kopia Flipperem','otwiera drzwi','nie przejdzie'))))),
     h('section',{class:'card'},h('h3',null,'Uwaga na pułapki'),h('ul',{class:'tips'},
-      h('li',null,'Karty 125 kHz wciąż są w wielu blokach, szkołach i biurach. Taki identyfikator to w praktyce klucz, który każdy może podrobić.'),
       h('li',null,'„Szyfrowana” nie znaczy „bezpieczna”. Starsze karty MIFARE Classic mają złamane szyfrowanie i ich klucze często da się odzyskać.'),
-      h('li',null,'Nowoczesna karta nic nie da, jeśli czytnik jest źle ustawiony i sprawdza tylko numer. Wtedy zwykła kopia znowu otwiera drzwi. Liczy się karta i czytnik razem.'),
+      h('li',null,'Nowoczesna karta nic nie da, jeśli czytnik jest źle ustawiony i sprawdza tylko UID. Wtedy zwykła kopia znowu otwiera drzwi. Liczy się karta i czytnik razem.'),
       h('li',null,'Karta płatnicza przy każdej płatności tworzy jednorazowy kod. Dane odczytane z jej powierzchni nie wystarczą, żeby zapłacić.'))),
-    h('div',{class:'msg'},h('b',null,'Wniosek: '),'Numer karty (UID) to numer, a nie dowód tożsamości. Bezpieczny dostęp wymaga kryptografii w karcie i czytnika, który naprawdę ją sprawdza.')
+    h('div',{class:'msg'},h('b',null,'Wniosek: '),'UID to numer, a nie dowód tożsamości. Bezpieczny dostęp wymaga kryptografii w karcie i czytnika, który naprawdę ją sprawdza.')
   ];
 }
 
@@ -1028,6 +1030,7 @@ function renderS3Soc(){
     await s3Done('triage',result);
   }},h('label',{for:'siem-pin'},'PIN incydentu z SIEM',input),h('button',{class:'btn',type:'submit'},'Potwierdź analizę SIEM'));
   put(...head,
+    h('a',{class:'btn',href:'#siem',target:'_blank',rel:'noopener'},'Otwórz North Pole SIEM ↗'),
     h('p',null,'Podejdźcie do komputera stacji z otwartym North Pole SIEM. To uproszczona wersja narzędzia, w którym analitycy SOC przeszukują zdarzenia z całej firmy.'),
     h('ol',{class:'tips'},
       h('li',null,'Przeszukajcie zdarzenia zapytaniami, np. result:FAIL albo user:admin. Kliknięcie wartości w tabeli zawęża wyniki.'),
@@ -1788,16 +1791,14 @@ function renderScreen(){
   if (!S.teamsLoaded){ put(h("p",{class:"muted"},"Wczytuję ranking…")); return; }
   const { teams, sch } = ranking();
   const top = Math.max(1, ...sch.map(s=>s.avg));
-  const clock = h("div",{class:"clock"}), left = h("div",{class:"muted mono",style:"text-align:right"});
-  const tick = ()=>{ const n = new Date(); clock.textContent = n.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
-    const end = S.config.mainEndsAt?.toDate()||n;
-    const d = Math.round((end-n)/1000); left.textContent = d > 0 ? "do końca gry głównej: " + Math.floor(d/60) + " min " + String(d%60).padStart(2,"0") + " s" : "gra główna zakończona"; };
+  const clock = h("div",{class:"clock"});
+  const tick = ()=>{ clock.textContent = new Date().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); };
   tick(); clearInterval(clockTimer); clockTimer = setInterval(tick, 1000);
   put(
     h("div",{class:"spread"}, h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},S.config.phase==="ended"?"Centrum Logistyki Mikołaja · wyniki końcowe":"Centrum Logistyki Mikołaja · ranking na żywo"), h("h1",{style:"font-size:2.6rem"},"Operacja Biegun")),
       h('div',{class:'screen-join'},h('img',{src:'/qr-gra.svg',alt:'Kod QR do gry Operacja Biegun',width:'132',height:'132'}),
         h('div',{class:'stack',style:'gap:2px'},h('span',{class:'eyebrow'},'Dołącz do gry'),h('span',{class:'screen-url mono'},'operacja-biegun.web.app'),h('span',{class:'muted small'},'Zeskanuj telefonem i załóż drużynę'))),
-      h("div",{class:"stack",style:"gap:2px;align-items:flex-end"}, clock, left)),
+      h("div",{class:"stack",style:"gap:2px;align-items:flex-end"}, clock)),
     h("div",{class:"screen"},
       h("div",{class:"stack",style:"gap:14px"}, h("h2",null,"Szkoły · średnia punktów na drużynę"),
         sch.map(s=>h("div",{class:"school" + (s.place===1 && s.avg>0 ? " first" : "")},
@@ -1909,16 +1910,10 @@ function renderAdmin(){
   }
   const sch = schools();
   const inputs = sch.map((s,i)=>h("input",{id:"set-s"+i,maxlength:"40",value:s}));
-  const localDate=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
-  // Brak terminu = puste pole do uzupełnienia, nigdy domyślne „teraz” (to od razu zamknęłoby grę).
-  const deadline=h('input',{type:'datetime-local',required:true,value:S.config.mainEndsAt ? localDate(S.config.mainEndsAt.toDate()) : ''});
-  const rooms=h('input',{maxlength:160,value:(S.config.rooms||['Sala 1','Sala 2','Sala 3','Sala 4']).join(' | ')});
   const central=h('input',{maxlength:240,value:S.config.central||'Centrala: odzyskajcie cztery fragmenty. Liczy się współpraca.'});
   // Zapisujemy tylko pola zmienione w tym formularzu, żeby nie nadpisać zmian innego organizatora.
   const fields={
     schools:{read:()=>inputs.map(x=>x.value).join('\n'),value:()=>inputs.map((x,i)=>x.value.trim()||DEFAULT_SCHOOLS[i])},
-    mainEndsAt:{read:()=>deadline.value,value:()=>Timestamp.fromDate(new Date(deadline.value))},
-    rooms:{read:()=>rooms.value,value:()=>rooms.value.split('|').map(x=>x.trim()).slice(0,4)},
     central:{read:()=>central.value,value:()=>central.value}
   };
   const initial=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.read()]));
@@ -1929,8 +1924,7 @@ function renderAdmin(){
       try { await setDoc(doc(S.db,"config","main"), payload,{merge:true}); flash("Zapisano: "+Object.keys(payload).join(', ')+".","good"); }
       catch(ex){ flash("Nie udało się zapisać ustawień.","err"); } }},
     h("h2",null,"Ustawienia"), inputs.map((inp,i)=>h("label",{for:"set-s"+i},"Szkoła " + (i+1), inp)),
-    h('label',null,'Koniec gry głównej: termin serwera dla zapisów i odliczanie na #ekran (data i czas lokalny)',deadline),
-    h('label',null,'Sale stacji 1–4 (oddziel znakiem |)',rooms),h('label',null,'Wiadomość centrali',central),
+    h('label',null,'Wiadomość centrali',central),
     h("button",{class:"btn",type:"submit"},"Zapisz zmienione pola"),
     h('p',{class:'muted small'},'Etap wydarzenia zmieniasz w osobnej karcie powyżej. Zapis wysyła tylko pola, które zmieniłeś.'));
   const { teams } = ranking();
@@ -1952,16 +1946,14 @@ let phaseAsk=null;
 function phaseCard(){
   const current=PHASES[S.config.phase] ? S.config.phase : 'main'; // dawny etap „registration” traktujemy jak grę
   const select=h('select',{id:'set-phase'},Object.entries(PHASES).map(([id,text])=>h('option',{value:id,selected:(phaseAsk||current)===id},text)));
-  const endMs=S.config.mainEndsAt?.toMillis?.()||0;
-  const warn=target=>target==='main'&&endMs<=Date.now()?'Termin gry głównej minął lub nie jest ustawiony — uczestnicy nie zapiszą flag. Najpierw ustaw termin w Ustawieniach.'
-    :target==='ended'?'Zakończenie zamknie zakładanie drużyn, dołączanie i wpisywanie flag. Zrób to dopiero po ostatniej klasie.':'';
+  const warn=target=>target==='ended'?'Zakończenie zamknie zakładanie drużyn, dołączanie i wpisywanie flag. Zrób to dopiero po ostatniej klasie.':'';
   const body=phaseAsk&&phaseAsk!==current
     ? [h('p',null,'Zmienić etap: ',h('b',null,PHASES[current]),' → ',h('b',null,PHASES[phaseAsk]),'?'),
        warn(phaseAsk)?h('p',{class:'msg err small'},warn(phaseAsk)):null,
        h('div',{class:'row'},
          h('button',{class:'btn',onclick:async()=>{const target=phaseAsk;phaseAsk=null;
            try{await setDoc(doc(S.db,'config','main'),{phase:target},{merge:true});flash('Etap: '+PHASES[target]+'.','good');}
-           catch(e){flash('Nie zmieniono etapu. Najpierw zapisz ustawienia z terminem gry głównej.','err');}}},'Tak, zmień etap'),
+           catch(e){flash('Nie zmieniono etapu. Sprawdź połączenie i uprawnienia.','err');}}},'Tak, zmień etap'),
          h('button',{class:'btn ghost',onclick:()=>{phaseAsk=null;render();}},'Anuluj'))]
     : [h('label',{for:'set-phase'},'Nowy etap',select),
        h('button',{class:'btn ghost',onclick:()=>{if(select.value===current)return flash('To już jest bieżący etap.','good');phaseAsk=select.value;render();}},'Zmień etap…')];
@@ -2864,7 +2856,7 @@ function renderVulnerableGame(){
   gameViewCleanup=()=>{clearInterval(poller);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',stopGame);};
   gameRoot = h("div",{class:"stack",style:"gap:16px"},
     h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"eyebrow"},"Laboratorium 1 · zhakuj panel hamowni"), h("h1",null,"Cyberhamownia")),
-    h("p",null,'Jesteście zespołem audytującym oprogramowanie stanowiska HX-1. Macie udokumentować trzy błędy: zmianę sterownika bez uprawnień, fałszywy raport i rolę nadaną przez przeglądarkę. Nie trzeba prowadzić samochodu ani bić rekordów.'),
+    h("p",null,'Jesteście zespołem audytującym oprogramowanie stanowiska HX-1. Macie udokumentować trzy błędy: zmianę sterownika bez uprawnień, fałszywy raport i rolę nadaną przez przeglądarkę.'),
     steps,
     h('section',{class:'card stack'},info),
     h('section',{class:'card stack'},h('h2',null,'Co panel czyta z przeglądarki'),h('p',{class:'small muted'},'Te wartości panel bierze z waszej przeglądarki i ufa im bez sprawdzania. Tabela odświeża się na żywo. Zmienione pola świecą na czerwono.'),

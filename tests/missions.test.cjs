@@ -169,7 +169,7 @@ test('lab ma formularz flagi bez obowiązkowej akceptacji prowadzącego',()=>{
   const h=harness();h.run('S.team={unlocked:{}};S.code="ABCD";S.config={phase:"main",mainEndsAt:{toMillis:()=>Date.now()+60000},rooms:["Sala testowa"],rotation:"STARY_HARMONOGRAM"};renderStation(STATIONS[0])');
   assert.ok(h.app.textContent.includes('Zalicz lab flagą'));assert.ok(h.app.textContent.includes('Nie trzeba czekać na prowadzącego'));
   assert.ok(h.elements().some(e=>e.attrs?.id==='station-flag'));assert.ok(!h.app.textContent.includes(h.run('STATION_FLAGS.s1')));
-  assert.ok(h.app.textContent.includes('Sala testowa'));assert.ok(!h.app.textContent.includes('STARY_HARMONOGRAM'));
+  assert.ok(!h.app.textContent.includes('Sala testowa'),'jedna sala: bez sal przy stacjach');assert.ok(!h.app.textContent.includes('STARY_HARMONOGRAM'));
 });
 test('wyścig flag: odmowa nie jest sukcesem bez potwierdzenia z serwera',async()=>{
   const h=harness();Object.assign(h.context,{doc:()=>({}),runTransaction:async()=>{throw {code:'permission-denied'};}});
@@ -219,9 +219,16 @@ test('etap rejestracji usunięty: zakładanie drużyny aktywne w grze, zablokowa
   assert.equal(btn().disabled,false);
   h.run('S.config={phase:"ended"};renderJoin()');assert.equal(btn().disabled,true);
 });
-test('telefon nie linkuje do stron stacji ani dużego ekranu',()=>{
-  const h=harness();h.run('S.team={unlocked:{}};S.code="ABCD";S.config={phase:"main",mainEndsAt:{toMillis:()=>Date.now()+60000}}');
-  for(const i of [0,1,2,3]){h.run('renderStation(STATIONS['+i+'])');assert.ok(!h.elements().some(e=>e.tagName==='A'),'lab '+(i+1));}
+test('jedna sala: laby 1–2 i zadanie SIEM linkują do ćwiczeń w nowej karcie; bez czytnika #drzwi i dużego ekranu',()=>{
+  const h=harness();h.run('S.team={unlocked:{}};S.code="ABCD";S.config={phase:"main"}');
+  const links=()=>h.elements().filter(e=>e.tagName==='A').map(e=>[e.attrs.href,e.attrs.target]);
+  h.run('renderStation(STATIONS[0])');assert.deepEqual(links(),[['#gra','_blank']]);
+  h.run('renderStation(STATIONS[1])');assert.deepEqual(links(),[['#skarbiec','_blank']]);
+  h.run('renderStation(STATIONS[2])');assert.deepEqual(links(),[],'SOC otwiera się w terminalu');
+  h.run('renderStation(STATIONS[3])');assert.deepEqual(links(),[],'czytnik #drzwi ma tylko prowadzący');
+  h.run('S3={open:true};renderS3Soc()');assert.deepEqual(links(),[['#siem','_blank']]);
+  h.run('S.config={phase:"main",mainEndsAt:{toMillis:()=>Date.now()-60000}};renderStation(STATIONS[0])');
+  assert.equal(h.elements().find(e=>e.tagName==='BUTTON'&&e.textContent.includes('Zalicz lab')).disabled,false,'dawna godzina końca nie blokuje flag');
   h.run('S.team={unlocked:{s1:true,s2:true,s3:true,s4:true},name:"X",id:"ABCD"};renderKey()');assert.ok(!h.elements().some(e=>e.tagName==='A'&&/#(final|gra|skarbiec|siem|drzwi)/.test(e.attrs.href||'')));
 });
 test('SIEM: informacja o zaznaczeniu wszystkich alertów ataku; podpowiedź mówi, ilu brakuje i które są szumem',async()=>{
@@ -452,11 +459,11 @@ test('analiza incydentu (malware): 5 przypadków, 10 odpowiedzi, zaliczenie od 8
   for(const c of f.run('MALWARE.map(c=>[c.types.find(t=>t!==c.type),c.acts.find(t=>t!==c.act)])')){await f.click(c[0]);await f.click(c[1]);await f.click(f.app.textContent.includes('Pokaż wynik')?'Pokaż wynik':'Następny przypadek');}
   assert.match(f.app.textContent,/Potrzeba co najmniej 8/);assert.equal(f.context.saved.length,0);
 });
-test('stacja 4: karta RFID 125 kHz, flaga słownie od prowadzącego, po fladze objaśnienie kart zamiast fabuły i porad',()=>{
-  const h=harness();h.run('S.config={phase:"main",mainEndsAt:{toMillis:()=>Date.now()+60000}};S.team={unlocked:{},name:"X",id:"ABCD"};renderStation(STATIONS[3])');
-  assert.match(h.app.textContent,/Skopiujcie kartę RFID elfa/);assert.match(h.app.textContent,/125 kHz RFID → Read → Save → Emulate/);assert.match(h.app.textContent,/poda wam flagę słownie/);assert.ok(!/Flagę zobaczycie na jego ekranie|NFC → Read/.test(h.app.textContent));assert.ok(!/etui|grafik|Ustalcie, czyja/i.test(h.app.textContent));h.clean();
+test('stacja 4: kopia karty NFC przykładana do telefonu prowadzącego, po fladze objaśnienie kart zamiast fabuły i porad',()=>{
+  const h=harness();h.run('S.config={phase:"main"};S.team={unlocked:{},name:"X",id:"ABCD"};renderStation(STATIONS[3])');
+  assert.match(h.app.textContent,/Skopiujcie kartę elfa/);assert.match(h.app.textContent,/NFC → Read → Save → Emulate/);assert.match(h.app.textContent,/telefonu prowadzącego/);assert.match(h.app.textContent,/Podnieście rękę/);assert.ok(!/RFID|125 kHz|słownie/.test(h.app.textContent));assert.ok(!/etui|grafik|Ustalcie, czyja/i.test(h.app.textContent));h.clean();
   h.run('S.team.unlocked={s4:true};renderStation(STATIONS[3])');
-  for(const t of ['Fragment klucza odzyskany','Dlaczego kopia zadziałała','wyzwanie','MIFARE Classic','RFID 125 kHz','to numer, a nie dowód tożsamości'])assert.ok(h.app.textContent.includes(t),t);
+  for(const t of ['Fragment klucza odzyskany','Dlaczego kopia zadziałała','wyzwanie','MIFARE Classic','UID to numer, a nie dowód tożsamości'])assert.ok(h.app.textContent.includes(t),t);
   assert.ok(!h.app.textContent.includes('Jak się bronić'));assert.ok(!h.app.textContent.includes(h.run('STATIONS[3].story')));h.clean();
   h.run('S.team.unlocked={s1:true};renderStation(STATIONS[0])');assert.ok(h.app.textContent.includes('Jak się bronić'),'inne laby bez zmian');
 });

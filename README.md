@@ -19,35 +19,35 @@ Drużyny po 3–4 osoby przechodzą 4 laboratoria ze sprzętem, a między labora
 
 ## Jak wygląda wydarzenie
 
-**Cztery szkoły, dwie sale po ok. 15 komputerów. Klasy przychodzą po kolei, każda na ok. 45 minut.** W tym czasie klasa przechodzi wszystkie cztery stacje:
+**Cztery szkoły, jedna sala z komputerami. Klasy przychodzą po kolei, każda na ok. 45 minut.** Wszystkie cztery stacje są w tej samej sali, więc nikt nie zmienia miejsca:
 
-| Sala | Stacje | Na czym |
-|---|---|---|
-| **Sala 1** | 1 · Cyberhamownia, 2 · Złam skarbiec | komputery z `/#gra` i `/#skarbiec` |
-| **Sala 2** | 3 · Fałszywy Mikołaj (SOC i SIEM), 4 · Biuro Grincha | telefony uczniów + komputery z `/#siem`; pokaz stacji 4 z Flipperem i czytnikiem |
-| **Telewizor / projektor** | — | `/#ekran`: ranking szkół, najlepsze drużyny i tabela hakerów na żywo |
+| Stacja | Na czym |
+|---|---|
+| 1 · Cyberhamownia, 2 · Złam skarbiec | komputer drużyny: link w labie otwiera `/#gra` albo `/#skarbiec` w nowej karcie |
+| 3 · Fałszywy Mikołaj (SOC i SIEM) | terminal drużyny; w zadaniu 4 link otwiera `/#siem` w nowej karcie |
+| 4 · Biuro Grincha | na podniesioną rękę: prowadzący podchodzi z Flipperem i telefonem z `/#drzwi`; kopia karty NFC przyłożona do telefonu |
+| **Telewizor / projektor** | `/#ekran`: ranking szkół, najlepsze drużyny, tabela hakerów, kod QR i adres strony |
 
-Drużyny po 3–4 osoby (limit 4 pilnuje serwer). Wybierz „Własne urządzenie” albo „Wspólny komputer”. Bez telefonu dołącz na komputerze kodem i pseudonimem — zajmuje jedno zwykłe miejsce. Jeśli uczestnik ma już terminal, może sparować dodatkowy komputer bez zajmowania miejsca. Komputery obsługują też strony stacji w osobnej karcie. **Nie ma osobnego etapu rejestracji:** drużyny można zakładać, a osoby dołączać w każdej chwili, aż do etapu „Wydarzenie zakończone”.
-**Prowadzący:** w Sali 1 dwie osoby, w Sali 2 dwie lub trzy (SOC + pokaz stacji 4, gdzie pomocnik jest elfem z kartą i operatorem Flippera) oraz koordynator.
+Drużyny po 3–4 osoby (limit 4 pilnuje serwer). Wybierz „Własne urządzenie” albo „Wspólny komputer”. Bez telefonu dołącz na komputerze kodem i pseudonimem — zajmuje jedno zwykłe miejsce. Jeśli uczestnik ma już terminal, może sparować dodatkowy komputer bez zajmowania miejsca. **Nie ma osobnego etapu rejestracji:** drużyny można zakładać, a osoby dołączać w każdej chwili, aż do etapu „Wydarzenie zakończone”.
+**Prowadzący:** po jednej osobie przy stacjach 1–3, przy stacji 4 jedna lub dwie osoby chodzące po sali z Flipperem i telefonem-czytnikiem, do tego koordynator.
 
 **Tura jednej klasy (ok. 45 minut + 10 minut między klasami):**
 
-| Czas | Gdzie | Co się dzieje |
-|---|---|---|
-| przed wejściem | korytarz | Uczniowie skanują QR z plakatu i zakładają drużyny (jedna osoba zakłada, reszta wpisuje 6-znakowy kod). Prowadzący dzieli klasę na grupy A i B. |
-| 0:00–0:20 | obie sale | Grupa A: stacje 1 i 2 w Sali 1. Grupa B: stacje 3 i 4 w Sali 2. |
-| 0:20–0:23 | — | Grupy zamieniają się salami. |
-| 0:23–0:43 | obie sale | Grupa A w Sali 2, grupa B w Sali 1. |
-| 0:43–0:45 | przy `#ekran` | Wynik szkoły na ekranie, dyplomy uczestnictwa. |
-| przerwa 10 min | obie sale | Reset komputerów i pokazu stacji 4, wejście kolejnej klasy. |
+| Czas | Co się dzieje |
+|---|---|
+| przed wejściem | Uczniowie skanują QR z plakatu lub z `#ekran` i zakładają drużyny (jedna osoba zakłada, reszta wpisuje 6-znakowy kod). |
+| 0:00–0:02 | Wstęp: fabuła, każdy dołącza na swoim telefonie, komputer parujemy jako dodatkowy, zasady ([co powiedzieć](STACJE.md#wstęp-dla-klasy--co-powiedzieć-ok-2-minuty)). |
+| 0:02–0:40 | Drużyny przechodzą 4 stacje po ok. 9 minut w swoim tempie; na stację 4 podnoszą rękę, a prowadzący podchodzi z Flipperem. |
+| 0:40–0:45 | Wynik szkoły na `#ekran`, dyplomy uczestnictwa. |
+| przerwa 10 min | Reset komputerów i pokazu stacji 4, wejście kolejnej klasy. |
 
-Cztery klasy to razem ok. 3 h 40 min z przerwami i przygotowaniem. **Każda stacja: orientacyjnie 9 minut. Każdy blok sali: 1 min wstępu + 9 min + 9 min + 1 min podsumowania = 20 min.** Dwa bloki, zmiana sal 3 min i zakończenie 2 min dają 45 minut. Czas stacji nie jest automatyczną blokadą flagi. Prowadzący od razu dają podpowiedzi; dodatki skarbca i zadania poboczne są dla najszybszych lub po turze na własnym urządzeniu. Liczą się do tabeli hakerów, nie do rankingu. Przed zmianą sal i oddaniem wspólnego komputera zakończ na nim sesję, osobno resetuj ćwiczenie.
+Cztery klasy to razem ok. 3 h 40 min z przerwami i przygotowaniem. Czas stacji nie blokuje flagi. Prowadzący od razu dają podpowiedzi; dodatki skarbca i zadania poboczne są dla najszybszych lub po turze na własnym urządzeniu. Liczą się do tabeli hakerów, nie do rankingu. Przed oddaniem wspólnego komputera zakończ na nim sesję, osobno resetuj ćwiczenie.
 
 **Po ostatniej klasie** koordynator przełącza etap na „Wydarzenie zakończone”: `#ekran` pokazuje wtedy wyniki końcowe i podium szkół. Finału ani teleturnieju nie ma. Wcześniej etapu nie zmieniamy: Przerwa i Zakończenie blokują wpisywanie flag kolejnym klasom.
 
 Stacje są **dla zabawy, bez oceniania**: pomoc i podpowiedzi nie odbierają punktów, a flaga to rekwizyt ćwiczenia, nie egzamin. Ranking szkół to średnia na drużynę, więc jest porównywalny także wtedy, gdy szkoły grają w różnych turach i mają różną liczbę drużyn.
 
-Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu (sale stacji 1–4: `Sala 1 | Sala 1 | Sala 2 | Sala 2`); zapis wysyła tylko zmienione pola, więc kilku organizatorów nie nadpisuje sobie ustawień. **Etap wydarzenia zmienia się w osobnej karcie, z potwierdzeniem.** Deadline zapisów ma **datę i godzinę** i musi obejmować turę ostatniej klasy — to jedyny termin, liczy też odliczanie na `#ekran`. Ograniczenie sprawdza Firestore przez `request.time`, nawet jeśli organizator zapomni zmienić etap.
+Nazwy czterech szkół i komunikat centrali ustaw w panelu; zapis wysyła tylko zmienione pola, więc kilku organizatorów nie nadpisuje sobie ustawień. **Etap wydarzenia zmienia się w osobnej karcie, z potwierdzeniem.** Nie ma godziny końca gry: klasy przychodzą po kolei, a o tym, czy można wpisywać flagi, decyduje wyłącznie etap (serwer przyjmuje zapisy tylko w etapie „Gra główna”).
 
 ## Stacje
 
@@ -56,7 +56,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 | 1 | Cyberhamownia | Audyt stanowiska HX-1 w izolowanej piaskownicy `#gra`: fabryczny pomiar odniesienia, zmiana ECU przez `gra.doladowanie = 1.2`, podmiana `gra.wynik.moc = 420` i jawny zapis raportu, a następnie `rola`: `mechanik` → `diagnosta` w Local Storage. Wykres o stałych skalach pokazuje pomiar, dwie karty ujawniają różnicę między nim a raportem. Nastawy spoza zakresu blokują próbę. Bez przyspieszenia i tabeli rekordów; 300 lokalnych pkt audytu nie zmienia rankingu. | W protokole diagnosty po trzech naruszeniach |
 | 2 | Złam skarbiec | W symulatorze `#skarbiec` dobierają typ hasha (32 znaki hex), słownik i maskę. Samodzielnie porównują ustawienia i próbują kombinacji — bez podpowiedzi rozłożonych po sali. Po otwarciu skarbca porównują MD5, bcrypt i Argon2id i widzą, jak sól różnicuje hashe tego samego hasła. Dla chętnych projekt logowania do nowego skarbca: samo hasło, SMS, aplikacja albo passkey, sprawdzone na pięciu typach ataków. | Odzyskane hasło jest flagą |
 | 3 | Fałszywy Mikołaj | Śledztwo SOC całej drużyny, ze wspólnym postępem na serwerze. Na telefonach: skrzynka księgowej z 5 mailami (nagłówki, prawdziwe adresy linków, phishing czy wiarygodny), podgląd cudzych list przez zmianę numeru w adresie (IDOR) i moment włamania w logach. Na komputerach w Sali 2: **North Pole SIEM** (`#siem`), czyli uproszczony prawdziwy SIEM. Przeszukują w nim ok. 480 zdarzeń zapytaniami `pole:wartość`, czytają histogram i alerty reguł korelacyjnych i oddzielają szum od ataku. Zgłoszenie incydentu (alerty, adres, konto, moment wejścia, sesja, priorytet) daje PIN, który wpisują w telefonie. Na koniec osobno układają reakcję na incydent. | W hubie śledztwa po reakcji |
-| 4 | Biuro Grincha | Z pomocą prowadzącego kopiują Flipperem (125 kHz RFID) jedyną kartę RFID elfa (karta koła) i pokazują działającą kopię. Prowadzący sprawdza ją drugim Flipperem i podaje flagę słownie. Po wpisaniu flagi terminal wyjaśnia, dlaczego tę kartę dało się skopiować, a nowoczesnej karty z kryptograficznym wyzwaniem i odpowiedzią nie. Na koniec prowadzący podłącza do własnego laptopa „podrzucony pendrive” (BadUSB), który sam pisze ostrzeżenie w Notatniku. | Prowadzący słownie, po sprawdzeniu kopii |
+| 4 | Biuro Grincha | Z pomocą prowadzącego kopiują Flipperem (NFC → Read → Save → Emulate) jedyną kartę elfa (karta koła) i przykładają kopię do telefonu prowadzącego z czytnikiem `#drzwi`. Po „DOSTĘP PRZYZNANY” telefon pokazuje flagę. Po jej wpisaniu terminal wyjaśnia, dlaczego tę kartę dało się skopiować, a nowoczesnej karty z kryptograficznym wyzwaniem i odpowiedzią nie. Na koniec prowadzący podłącza do własnego laptopa „podrzucony pendrive” (BadUSB), który sam pisze ostrzeżenie w Notatniku. | Telefon prowadzącego po zgodnym UID |
 
 **Drużyna sama wpisuje flagę ze strony stacji w odpowiednim labie, bez akceptacji prowadzącego.** To inny kod niż 6-znakowy kod dołączenia do drużyny. Prowadzący zachowuje tryb awaryjny z uzasadnieniem. Scenariusze minuta po minucie, sprzęt i plan B: **[STACJE.md](STACJE.md)**.
 
@@ -72,7 +72,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 | `/#gra` | Izolowana piaskownica Cyberhamowni |
 | `/#skarbiec` | Komputery w Sali 1 (stacja 2): symulator haseł, sól, projekt zabezpieczeń logowania; odpowiedź to jawny rekwizyt |
 | `/#siem` | Komputery w Sali 2 (stacja 3): North Pole SIEM — zapytania, histogram, alerty, zgłoszenie incydentu i PIN zadania 4 |
-| `/#drzwi` | Opcjonalny czytnik NFC 13,56 MHz (Web NFC); przy kartach RFID 125 kHz nieużywany |
+| `/#drzwi` | Czytnik NFC na telefonie prowadzącego (Android Chrome, Web NFC); konfiguracja tylko po logowaniu |
 
 ### Punkty
 
@@ -84,7 +84,7 @@ Nazwy czterech szkół, sale i komunikat centrali ustaw organizacyjnie w panelu 
 ## Bezpieczeństwo i dane
 
 ```
-config/main                         publiczne etapy, deadline, sale
+config/main                         publiczne etapy, szkoły, komunikat centrali
 leaderboard/{publicznyID}            publiczna projekcja: nazwa, szkoła, statusy true, bonus, statusy zadań pobocznych (zgodne z drużyną), aktualizacja
 teams/{publicznyID}                  prywatny stan drużyny, wspólne dowody SOC, licznik memberCount (maks. 4)
 teams/{ID}/members/{uid}             członkowie: czytają drużyna i organizatorzy

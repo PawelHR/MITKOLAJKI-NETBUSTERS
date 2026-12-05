@@ -30,7 +30,7 @@ service cloud.firestore {
         && team(t).get('joinCode','') == d.joinCode
         && get(/databases/$(database)/documents/joinCodes/$(d.joinCode)).data.teamId == t;
     }
-    function playing() { return config().phase == 'main' && request.time < config().mainEndsAt; }
+    function playing() { return config().phase == 'main'; } // klasy po kolei: bez godziny końca
     function monotone(old, next, keys) {
       return next is map && next.keys().hasOnly(keys) && next.keys().hasAll(old.keys())
         && next.values().hasOnly([true]);
@@ -152,8 +152,7 @@ service cloud.firestore {
     }
     match /config/main {
       allow read: if true;
-      allow write: if admin() && request.resource.data.phase in ['main','break','ended']
-        && request.resource.data.mainEndsAt is timestamp;
+      allow write: if admin() && request.resource.data.phase in ['main','break','ended'];
     }
     match /invites/{token} {
       allow get: if admin();
